@@ -485,7 +485,7 @@ export function Contacts() {
                       ) : i === s.step && s.pending ? (
                         `⧖ ${s.pending} pending`
                       ) : (
-                        "open later".slice(0, i === s.step ? 4 : 0)
+                        i === s.step && s.phase === "Open" && "open"
                       )}
                     </td>
                   </tr>
