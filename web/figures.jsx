@@ -9,12 +9,13 @@ const place = {
     Ice: [683, 249],
   },
   spare = [place.Kite, place.Bell, place.Moth],
-  tag = {
-    Ice: [52, -24],
-    Kite: [0, 52],
-    Bell: [-90, -92],
-    Moth: [40, -98],
-  };
+  // Leader line for each place: ring on the hull, bend, end of the label rule.
+  lead = [
+    [place.Ice, [690, 215], [738, 186], [930, 186]],
+    [place.Kite, [402, 546], [372, 616], [220, 616]],
+    [place.Bell, [556, 398], [520, 346], [352, 346]],
+    [place.Moth, [1000, 556], [1048, 621], [1200, 621]],
+  ];
 // Both ends of a link, stopped just outside each hull.
 function ends(at, from, to) {
   const [a, b] = [at[from], at[to]],
@@ -91,39 +92,59 @@ export function Network({ s, m, still }) {
             {...link}
           />
         )}
-        {Object.entries(at).map(([n, [x, y]]) => {
-          const [dx, dy] = tag[n] || [0, 56],
+        {Object.entries(at).map(([n, spot]) => {
+          const [, ring, bend, end] = lead.find((k) => k[0] === spot),
             on = w && (w.sender === n || w.receiver === n),
             top = n === "Ice",
             held = s.copies[n].join(", "),
-            title = top ? `${n} · surface station` : n,
-            line = top
-              ? held
-                ? `Received ${held}`
-                : "Nothing received yet"
-              : held
-                ? `Carrying ${held}`
-                : "Carrying nothing",
-            wide = 30 + Math.max(title.length * 8.4, line.length * 7.2);
+            x = Math.min(bend[0], end[0]) + (end[0] > bend[0] ? 4 : 0);
           return (
-            <g
-              key={n}
-              className={on ? "plate on" : "plate"}
-              transform={`translate(${x + dx - (top ? 0 : wide / 2)} ${y + dy})`}
-            >
-              <rect width={wide} height="48" rx="12" />
-              <path d="M12 13v22" />
-              <text className="name" x="22" y="20">
-                {title}
+            <g key={n} className={on ? "call on" : "call"}>
+              <polyline points={[ring, bend, end].join(" ")} />
+              <circle cx={ring[0]} cy={ring[1]} r="11" />
+              <circle cx={ring[0]} cy={ring[1]} r="3.5" className="dot" />
+              <text className="name" x={x} y={bend[1] - 27}>
+                {top ? `${n}, surface station` : n}
               </text>
-              <text className="load" x="22" y="37">
-                {line}
+              <text className="load" x={x} y={bend[1] - 9}>
+                {top
+                  ? held
+                    ? `Received ${held}`
+                    : "Nothing received yet"
+                  : `Carrying ${held || "nothing"}`}
               </text>
             </g>
           );
         })}
       </svg>
     </figure>
+  );
+}
+// Share of a whole as 60 ticks around a dial.
+export function Dial({ value, name }) {
+  return (
+    <svg
+      className="dial"
+      viewBox="-80 -80 160 160"
+      role="img"
+      aria-label={`${name}: ${(100 * value).toFixed(1)}%`}
+    >
+      {Array.from({ length: 60 }, (_, i) => (
+        <line
+          key={i}
+          y1="-74"
+          y2="-60"
+          transform={`rotate(${i * 6})`}
+          className={i < Math.round(value * 60) ? "lit" : ""}
+        />
+      ))}
+      <text className="count" y="8" textAnchor="middle">
+        {Math.round(100 * value)}%
+      </text>
+      <text className="hold" y="28" textAnchor="middle">
+        {name}
+      </text>
+    </svg>
   );
 }
 const f1 = (n) => n.toFixed(1);

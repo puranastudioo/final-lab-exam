@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { api, drafted, label, reset, tuned, useLoad, viewed } from "./state";
-import { Network, Paths, Pulses } from "./figures";
+import { Dial, Network, Paths, Pulses } from "./figures";
 export const Dive = createContext(null);
 export const pct = (n) => (100 * n).toFixed(1) + "%",
   pts = (n) => n.toFixed(2);
@@ -283,20 +283,6 @@ function Compare({ a, s, id }) {
           </tbody>
         </table>
       </div>
-      <dl className="facts">
-        <div>
-          <dt>Gain over baseline</dt>
-          <dd>{pts(a.advantage)}</dd>
-        </div>
-        <div>
-          <dt>Baseline ({a.baseline.action})</dt>
-          <dd>{pts(a.baseline.expected)}</dd>
-        </div>
-        <div>
-          <dt>Trace chance</dt>
-          <dd>{a.trace === null ? "–" : pct(a.trace)}</dd>
-        </div>
-      </dl>
       <details>
         <summary>Decision tree</summary>
         <ul className="tree">
@@ -316,6 +302,29 @@ function Compare({ a, s, id }) {
     </section>
   );
 }
+function Outlook({ a }) {
+  if (!a?.recommended) return null;
+  return (
+    <section className="panel outlook">
+      <h3>Outlook</h3>
+      {a.trace !== null && <Dial value={a.trace} name="Trace chance" />}
+      <dl className="pairs">
+        <div>
+          <dt>Best plan</dt>
+          <dd>{pts(a.choices[0].expected)}</dd>
+        </div>
+        <div>
+          <dt>Baseline ({a.baseline.action})</dt>
+          <dd>{pts(a.baseline.expected)}</dd>
+        </div>
+        <div>
+          <dt>Gain</dt>
+          <dd>+{pts(a.advantage)}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
 function WhatIf({ a, v, canPreview, ahead, valid, p, d, s, m }) {
   if (!canPreview || !a?.recommended) return null;
   return (
@@ -323,7 +332,7 @@ function WhatIf({ a, v, canPreview, ahead, valid, p, d, s, m }) {
       <h3>What if?</h3>
       <form onSubmit={(e) => e.preventDefault()}>
         <label>
-          Change one contact
+          Change a contact
           <select
             value={p.set}
             onChange={(e) => d(tuned({ set: e.target.value }))}
@@ -345,7 +354,7 @@ function WhatIf({ a, v, canPreview, ahead, valid, p, d, s, m }) {
             onChange={(e) => d(tuned({ chance: e.target.value }))}
           />
         </label>
-        <div className="choices">
+        <div className="choices wide">
           <button type="button" onClick={() => d(tuned({ chance: "0" }))}>
             Outage
           </button>
@@ -383,7 +392,7 @@ function WhatIf({ a, v, canPreview, ahead, valid, p, d, s, m }) {
             checked={p.forecast}
             onChange={(e) => d(tuned({ forecast: e.target.checked }))}
           />{" "}
-          Use the constant forecast
+          Constant forecast
         </label>
         <button type="button" onClick={() => d(reset())}>
           Clear preview
@@ -427,15 +436,21 @@ function WhatIf({ a, v, canPreview, ahead, valid, p, d, s, m }) {
 function Gauge({ s, m }) {
   return (
     <section className="glass gauge" aria-label="Energy and score">
-      <h3>Energy</h3>
-      <p className="big">{s.energy}</p>
+      <div className="duo">
+        <div>
+          <h3>Energy</h3>
+          <p className="big">{s.energy}</p>
+        </div>
+        <div>
+          <h3>Score</h3>
+          <p className="big">{s.score.total}</p>
+        </div>
+      </div>
       <div className="ticks" aria-hidden="true">
         {Array.from({ length: m.energy }, (_, i) => (
           <i key={i} className={i < s.energy ? "" : "off"} />
         ))}
       </div>
-      <h3>Score</h3>
-      <p className="big">{s.score.total}</p>
       <ul className="plain sets">
         {s.score.bonuses.map((b) => {
           const all = m.sets.find((x) => x.id === b.id)?.requires || [];
@@ -513,101 +528,104 @@ export function Contacts() {
         </div>
         <Sequence s={s} m={m} id={id} />
       </div>
-      <div className="grid">
+      <div className="bento">
+        <Outlook {...advice} />
         <Compare {...advice} />
         <WhatIf {...advice} />
       </div>
-      <details className="panel">
-        <summary>All contact details</summary>
-        <div
-          className="scroll"
-          tabIndex="0"
-          role="region"
-          aria-label="Contact windows"
-        >
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Link</th>
-                <th>Cost</th>
-                <th>Noise</th>
-                <th>Turb.</th>
-                <th>Range</th>
-                <th>Forecast</th>
-                <th>Result</th>
-              </tr>
-            </thead>
-            <tbody>
-              {m.windows.map((w, i) => {
-                const r = s.receipts[i];
-                return (
-                  <tr
-                    key={w.id}
-                    className={i === s.step ? "now" : ""}
-                    aria-current={i === s.step ? "step" : undefined}
-                  >
-                    <td>
-                      {i === s.step ? "▶ " : ""}
-                      {w.id}
-                    </td>
-                    <td>
-                      {w.sender} → {w.receiver}
-                    </td>
-                    <td>{w.cost}</td>
-                    <td>{w.noise}</td>
-                    <td>{w.turbulence}</td>
-                    <td>{w.range * 100} m</td>
-                    <td>{pct(w.p)}</td>
-                    <td>
-                      {r ? (
-                        <>
-                          {r.packet} {RESULT[r.result]}{" "}
-                          <Link to={`/dive/${id}/journal?v=${r.version}`}>
-                            v{r.version}
-                          </Link>
-                        </>
-                      ) : i === s.step && s.pending ? (
-                        `⧖ ${s.pending} pending`
-                      ) : (
-                        i === s.step && s.phase === "Open" && "open"
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <small>
-          {m.model.version} {m.modelRevision} · manifest {m.manifestRevision}
-        </small>
-      </details>
-      <details className="panel">
-        <summary>Packets and network as text</summary>
-        <div className="grid">
-          <ul className="plain">
-            {m.packets.map((p) => (
-              <li key={p.id}>
-                {s.copies.Ice.includes(p.id) ? "●" : "○"} <b>{p.id}</b>{" "}
-                {p.source}, {p.value} points
+      <div className="grid even">
+        <details className="panel">
+          <summary>All contact details</summary>
+          <div
+            className="scroll"
+            tabIndex="0"
+            role="region"
+            aria-label="Contact windows"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Link</th>
+                  <th>Cost</th>
+                  <th>Noise</th>
+                  <th>Turb.</th>
+                  <th>Range</th>
+                  <th>Forecast</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {m.windows.map((w, i) => {
+                  const r = s.receipts[i];
+                  return (
+                    <tr
+                      key={w.id}
+                      className={i === s.step ? "now" : ""}
+                      aria-current={i === s.step ? "step" : undefined}
+                    >
+                      <td>
+                        {i === s.step ? "▶ " : ""}
+                        {w.id}
+                      </td>
+                      <td>
+                        {w.sender} → {w.receiver}
+                      </td>
+                      <td>{w.cost}</td>
+                      <td>{w.noise}</td>
+                      <td>{w.turbulence}</td>
+                      <td>{w.range * 100} m</td>
+                      <td>{pct(w.p)}</td>
+                      <td>
+                        {r ? (
+                          <>
+                            {r.packet} {RESULT[r.result]}{" "}
+                            <Link to={`/dive/${id}/journal?v=${r.version}`}>
+                              v{r.version}
+                            </Link>
+                          </>
+                        ) : i === s.step && s.pending ? (
+                          `⧖ ${s.pending} pending`
+                        ) : (
+                          i === s.step && s.phase === "Open" && "open"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <small>
+            {m.model.version} {m.modelRevision} · manifest {m.manifestRevision}
+          </small>
+        </details>
+        <details className="panel">
+          <summary>Packets and network as text</summary>
+          <div className="grid">
+            <ul className="plain">
+              {m.packets.map((p) => (
+                <li key={p.id}>
+                  {s.copies.Ice.includes(p.id) ? "●" : "○"} <b>{p.id}</b>{" "}
+                  {p.source}, {p.value} points
+                </li>
+              ))}
+            </ul>
+            <ul className="plain">
+              {Object.keys(m.nodes).map((n) => (
+                <li key={n}>
+                  <b>{n}</b>: {s.copies[n].join(", ") || "nothing"}
+                </li>
+              ))}
+              <li>
+                {s.window
+                  ? `Open: ${s.window.sender} to ${s.window.receiver}`
+                  : "No contact is open"}
               </li>
-            ))}
-          </ul>
-          <ul className="plain">
-            {Object.keys(m.nodes).map((n) => (
-              <li key={n}>
-                <b>{n}</b>: {s.copies[n].join(", ") || "nothing"}
-              </li>
-            ))}
-            <li>
-              {s.window
-                ? `Open: ${s.window.sender} to ${s.window.receiver}`
-                : "No contact is open"}
-            </li>
-          </ul>
-        </div>
-      </details>
+            </ul>
+          </div>
+        </details>
+      </div>
     </>
   );
 }

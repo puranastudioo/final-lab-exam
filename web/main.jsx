@@ -174,6 +174,19 @@ function Status({ id, accept, refresh }) {
     );
   return null;
 }
+const icon = {
+  contacts:
+    "M6 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M18 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M8 15.5 16 8.5",
+  signal: "M3 12h3l2-7 4 14 3-10 2 3h4",
+  journal: "M6 4h12v16H6zM9.5 8.5h5M9.5 12h5M9.5 15.5h3",
+  report: "M7 3h7l4 4v14H7zM10 13l2 2 3.5-4",
+  model: "M4 20V4M4 20h16M8.5 16v-4M13 16V8M17.5 16v-6",
+};
+const Icon = ({ k }) => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={icon[k]} />
+  </svg>
+);
 const rooms = [
   ["contacts", "Contacts", Contacts],
   ["signal", "Signal", Signal],
@@ -218,10 +231,16 @@ function Desk() {
   return (
     <main className="desk">
       <header>
-        <b className="brand">Nereid</b>
+        <b className="brand">
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0" />
+          </svg>
+          Nereid
+        </b>
         <nav aria-label="Rooms">
           {rooms.map(([k, n]) => (
             <NavLink key={k} to={`/dive/${id}/${k}${search}`}>
+              <Icon k={k} />
               {n}
             </NavLink>
           ))}
