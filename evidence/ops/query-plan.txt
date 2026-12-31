@@ -1,0 +1,74 @@
+WITHOUT INDEX
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=18708.81..18710.68 rows=16 width=624) (actual time=12.725..16.074 rows=20 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=16097 read=642 written=95
+   ->  Sort  (cost=17708.79..17708.81 rows=8 width=624) (actual time=9.872..9.874 rows=7 loops=3)
+         Sort Key: version
+         Sort Method: quicksort  Memory: 32kB
+         Buffers: shared hit=16097 read=642 written=95
+         Worker 0:  Sort Method: quicksort  Memory: 28kB
+         Worker 1:  Sort Method: quicksort  Memory: 26kB
+         ->  Parallel Seq Scan on decision  (cost=0.00..17708.67 rows=8 width=624) (actual time=0.968..9.731 rows=7 loops=3)
+               Filter: ((dive)::text = 'dive-5000'::text)
+               Rows Removed by Filter: 66660
+               Buffers: shared hit=16025 read=642 written=95
+ Planning:
+   Buffers: shared hit=37 read=2 written=2
+ Planning Time: 0.339 ms
+ Execution Time: 16.110 ms
+(18 rows)
+
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Insert on decision  (cost=0.00..112.50 rows=0 width=0) (actual time=14.357..14.358 rows=0 loops=1)
+   ->  Function Scan on generate_series g  (cost=0.00..112.50 rows=5000 width=104) (actual time=0.288..2.973 rows=5000 loops=1)
+ Planning Time: 0.071 ms
+ Execution Time: 14.494 ms
+(4 rows)
+
+WITH (dive, version)
+                                                              QUERY PLAN                                                              
+--------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=79.31..79.35 rows=19 width=624) (actual time=0.081..0.082 rows=20 loops=1)
+   Sort Key: version
+   Sort Method: quicksort  Memory: 37kB
+   Buffers: shared hit=18 read=6
+   ->  Bitmap Heap Scan on decision  (cost=4.57..78.90 rows=19 width=624) (actual time=0.039..0.067 rows=20 loops=1)
+         Recheck Cond: ((dive)::text = 'dive-5000'::text)
+         Heap Blocks: exact=20
+         Buffers: shared hit=18 read=6
+         ->  Bitmap Index Scan on decision_dive_version  (cost=0.00..4.56 rows=19 width=0) (actual time=0.033..0.033 rows=20 loops=1)
+               Index Cond: ((dive)::text = 'dive-5000'::text)
+               Buffers: shared read=4
+ Planning:
+   Buffers: shared hit=23 read=2
+ Planning Time: 0.394 ms
+ Execution Time: 0.118 ms
+(15 rows)
+
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Insert on decision  (cost=0.00..112.50 rows=0 width=0) (actual time=25.477..25.477 rows=0 loops=1)
+   ->  Function Scan on generate_series g  (cost=0.00..112.50 rows=5000 width=104) (actual time=0.319..3.156 rows=5000 loops=1)
+ Planning Time: 0.056 ms
+ Execution Time: 25.592 ms
+(4 rows)
+
+INSERT COST WITH BOTH UNIQUE INDEXES
+                                                           QUERY PLAN                                                           
+--------------------------------------------------------------------------------------------------------------------------------
+ Insert on decision  (cost=0.00..112.50 rows=0 width=0) (actual time=37.131..37.132 rows=0 loops=1)
+   ->  Function Scan on generate_series g  (cost=0.00..112.50 rows=5000 width=104) (actual time=0.312..3.032 rows=5000 loops=1)
+ Planning Time: 0.076 ms
+ Execution Time: 37.251 ms
+(4 rows)
+
+ table  | history_index 
+--------+---------------
+ 140 MB | 6864 kB
+(1 row)
+
+psql:ops/query-plan.sql:17: NOTICE:  drop cascades to table decision

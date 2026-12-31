@@ -1,0 +1,66 @@
+{
+  "run": "interrupted",
+  "seed": 11,
+  "hardware": {
+    "cpu": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+    "cores": 4,
+    "memoryGb": 16
+  },
+  "operations": 1000,
+  "clients": 20,
+  "thinkMs": 120,
+  "seconds": 6.65,
+  "throughput": 150.3,
+  "mix": {
+    "decision": 228,
+    "live": 476,
+    "history": 146,
+    "advice": 97,
+    "conflict": 53
+  },
+  "byInstance": {
+    "east": 844,
+    "west": 156
+  },
+  "latencyMs": {
+    "live": {
+      "ok": 476,
+      "p50": 4.8,
+      "p95": 10.1
+    },
+    "history": {
+      "ok": 146,
+      "p50": 4.7,
+      "p95": 9.5
+    },
+    "advice": {
+      "ok": 97,
+      "p50": 6.5,
+      "p95": 11.3
+    },
+    "decision": {
+      "ok": 228,
+      "p50": 9.7,
+      "p95": 40.7
+    }
+  },
+  "deliberateConflicts": 53,
+  "unexpectedFailures": 0,
+  "failureShare": 0,
+  "failures": [],
+  "unacknowledgedAttempts": 0,
+  "recoveredByRetry": 0,
+  "reconciliation": {
+    "acceptedKeys": 228,
+    "journalRows": 228,
+    "missingFromJournal": 0,
+    "notAcknowledged": 0
+  },
+  "outage": {
+    "replica": "west",
+    "killed": 1874,
+    "startIssued": 4427,
+    "servingAgain": 7913,
+    "redundancyLostMs": 6039
+  }
+}

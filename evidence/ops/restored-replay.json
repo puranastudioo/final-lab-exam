@@ -1,0 +1,41 @@
+{
+  "dive": "first-dive",
+  "version": 20,
+  "phase": "Published",
+  "pending": "",
+  "energy": 0,
+  "copies": {
+    "Kite": [
+      "TX",
+      "LOG"
+    ],
+    "Bell": [
+      "B",
+      "ICE",
+      "TX"
+    ],
+    "Moth": [
+      "M",
+      "MAP"
+    ],
+    "Ice": [
+      "B",
+      "M",
+      "TX",
+      "MAP",
+      "ICE"
+    ]
+  },
+  "score": 107,
+  "verdict": "Delayed",
+  "explanations": [
+    {
+      "x": 900,
+      "y": 600,
+      "delay": 320,
+      "rms": 1.9280014257164995
+    }
+  ],
+  "agreement": true,
+  "divergence": null
+}
