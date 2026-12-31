@@ -1,11 +1,41 @@
 {
-  "version": "logit-1",
+  "version": "logit-2",
   "w": [
     4.990163566717716,
     -4.020388838300421,
     -1.676790426514549,
     -2.6716392349451485
   ],
-  "brier": 0.1636958293096035,
-  "trainingRows": 1440
+  "featureOrder": [
+    "intercept",
+    "noise",
+    "turbulence",
+    "range"
+  ],
+  "features": [
+    {
+      "name": "noise",
+      "divide": 100
+    },
+    {
+      "name": "turbulence",
+      "divide": 100
+    },
+    {
+      "name": "range",
+      "divide": 25
+    }
+  ],
+  "constant": 0.6479166666666667,
+  "training": {
+    "command": "npm run train",
+    "epochs": 160,
+    "rate": 0.025,
+    "seed": null,
+    "note": "deterministic file order",
+    "rows": 1440,
+    "batches": "1-90"
+  },
+  "dataRevision": "f8461f219bd7",
+  "brier": 0.1636958293096035
 }
