@@ -1,8 +1,30 @@
-# NEREID mission control | CS-301L
+# Nereid mission control
 
-Start with `docs/REPORT.pdf`. This file is the operations guide.
+CS-301L Full Stack Web Development Lab, final examination, Fall 2026.
+
+Three underwater vehicles must pass recordings up to a surface station through short, unreliable contacts. Nereid plans each send, records every decision, and says what the recovered evidence does and does not prove.
+
+![The mission desk: three vehicles under the ice, the open contact, and the recommended action](evidence/screens/desk-1366.png)
+
+| Read this | For |
+|---|---|
+| [docs/REPORT.pdf](docs/REPORT.pdf) | The full report: faults found, results, limits |
+| [docs/work-record.md](docs/work-record.md) | Work items, decisions, AI use, self-review |
+| [evidence/](evidence) | Screens, load results, outage and release records |
+
+**Built with** NestJS, TypeORM, PostgreSQL, Redis, React, Redux, NGINX, Docker, Prometheus, Grafana and GitHub Actions. The scene picture and video are AI-generated decoration; every number, label and link on them comes from the API.
+
+| Folder | Holds |
+|---|---|
+| `src/` | API, planner, forecast model, evidence analysis |
+| `web/` | React interface |
+| `data/` | Mission files and training records |
+| `tests/` | Unit, API and browser tests, independent Python reference |
+| `ops/`, `compose.yaml` | NGINX, monitoring, release and restore scripts |
 
 ## Laptop launch (one process, SQL.js)
+
+Needs Node.js 22.
 
     npm ci
     npm run build

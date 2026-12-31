@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { api, drafted, label, reset, tuned, useLoad, viewed } from "./state";
-import { Network, Paths, Pulses } from "./figures";
+import { Dial, Network, Paths, Pulses } from "./figures";
 export const Dive = createContext(null);
 export const pct = (n) => (100 * n).toFixed(1) + "%",
   pts = (n) => n.toFixed(2);
@@ -28,21 +28,14 @@ export function Score({ s }) {
           </li>
         ))}
       </ul>
-      <small>
-        Points measure recovered material. They say nothing about what made the
-        signal.
-      </small>
     </section>
   );
 }
 function Console() {
-  const { s, live, role, past, send } = useContext(Dive),
+  const { s, m, live, role, past, send } = useContext(Dive),
     d = useDispatch(),
     c = useSelector((x) => x.command);
-  if (past)
-    return (
-      <p className="flag">◷ Historical view. Commands are disabled here.</p>
-    );
+  if (past) return <p className="flag">◷ Historical view</p>;
   const draft = (cmd) =>
     d(drafted({ ...cmd, version: live.version, key: crypto.randomUUID() }));
   const options =
@@ -70,18 +63,20 @@ function Console() {
   const stale = c.status === "draft" && c.draft.version !== live.version,
     busy = c.status === "sending" || c.status === "unconfirmed";
   return (
-    <section className="panel console" aria-label="Command console">
+    <section className="console" aria-label="Command console">
       <h3>
         {s.window
-          ? `${s.window.id}: ${s.window.sender} → ${s.window.receiver}`
+          ? `${s.window.sender} to ${s.window.receiver}`
           : s.phase === "Published"
             ? "Published. This record is final"
             : "All contacts have passed"}
       </h3>
       {s.window && (
-        <p>
-          Costs {s.window.cost} of {s.energy} energy
-          {s.pending && ` (already paid). ${s.pending} is in transit`}
+        <p className="big">
+          {Math.round(m.windows[s.step].p * 100)}
+          <small>
+            % chance · {s.window.cost} energy{s.pending && " paid"}
+          </small>
         </p>
       )}
       {options.length ? (
@@ -98,7 +93,7 @@ function Console() {
           ))}
         </div>
       ) : (
-        waiting && <p>Waiting for the {waiting}.</p>
+        waiting && <p className="wait">Waiting for the {waiting}</p>
       )}
       {c.status === "draft" &&
         (stale ? (
@@ -107,9 +102,8 @@ function Console() {
           </p>
         ) : (
           <p className="flag">
-            ✎ Draft, not sent: {label(c.draft)}{" "}
             <button className="go" onClick={() => send(c.draft)}>
-              Commit {label(c.draft).toLowerCase()}
+              Commit {label(c.draft).replace(/^./, (x) => x.toLowerCase())}
             </button>
           </p>
         ))}
@@ -157,7 +151,7 @@ function Tree({ node, name }) {
     </li>
   );
 }
-function Advice() {
+function useAdvice() {
   const { s, id, m, tail } = useContext(Dive),
     p = useSelector((x) => x.lab.preview),
     d = useDispatch();
@@ -195,328 +189,444 @@ function Advice() {
   }
   const { data: a, error } = useLoad(`api/dive/${id}/advice?${q}`),
     v = on && a?.preview;
+  return { a, error, v, canPreview, ahead, valid, p, d, s, id, m };
+}
+function Choices({ a, error }) {
   if (error) return <p role="alert">{error}</p>;
-  if (!a) return <p>Computing advice…</p>;
+  if (!a) return <p>Computing…</p>;
   if (a.pending)
     return (
-      <section className="panel">
-        <h3>While {a.pending.packet} is in transit</h3>
-        <p>
-          Forecast {pct(a.pending.probability)}. The forecast is never a
-          receipt.
-        </p>
-        <ul className="plain">
-          {["received", "lost"].map((k) => (
-            <li key={k}>
-              If {k}:{" "}
-              {a.pending[k].action
-                ? `best next action ${a.pending[k].action}`
-                : `dive ends`}
-              , {pts(a.pending[k].expected)} expected
-            </li>
-          ))}
-        </ul>
-      </section>
+      <div className="split" aria-label="While the packet is in transit">
+        {["received", "lost"].map((k) => (
+          <div key={k}>
+            If {k}
+            <b>{pts(a.pending[k].expected)}</b>
+            {a.pending[k].action ? `then ${a.pending[k].action}` : "dive ends"}
+          </div>
+        ))}
+      </div>
     );
   if (!a.recommended)
     return (
-      <section className="panel">
-        <h3>No further action</h3>
-        <p>Final score {a.final}.</p>
-      </section>
+      <p>
+        Final score <b>{a.final}</b>
+      </p>
     );
+  const top = a.choices[0].expected,
+    low = Math.min(...a.choices.map((c) => c.expected)) - 4;
   return (
     <>
-      <section className="panel">
-        <h3>Recommended: {a.recommended}</h3>
-        <div className="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>Action</th>
-                <th>Chance</th>
-                <th>Cost</th>
-                <th>Expected</th>
-                <th>If received</th>
-                <th>If lost</th>
-              </tr>
-            </thead>
-            <tbody>
-              {a.choices.map((c, i) => (
-                <tr key={c.packet} className={i ? "" : "now"}>
-                  <td>
-                    {i ? "" : "★ "}
-                    {c.packet}
-                  </td>
-                  <td>{c.probability === null ? "–" : pct(c.probability)}</td>
-                  <td>{c.cost}</td>
-                  <td>
-                    <b>{pts(c.expected)}</b>
-                  </td>
-                  <td>
-                    {pts(c.success)}
-                    <small>{act(c.follow.received)}</small>
-                  </td>
-                  <td>
-                    {c.follow.lost ? (
-                      <>
-                        {pts(c.failure)}
-                        <small>{act(c.follow.lost)}</small>
-                      </>
-                    ) : (
-                      "same path"
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p>
-          Highest-value baseline: {a.baseline.action},{" "}
-          {pts(a.baseline.expected)}. Advantage of this policy:{" "}
-          <b>{pts(a.advantage)}</b> points. Chance of completing Trace:{" "}
-          <b>{a.trace === null ? "–" : pct(a.trace)}</b>.
-        </p>
-        <small>
-          From {a.source.dive} v{a.source.version} · {a.model.version} (
-          {a.model.revision}) · {a.explored} states · {a.ms.toFixed(1)} ms ·{" "}
-          {a.heapMb.toFixed(0)} MB heap
-        </small>
-        <details>
-          <summary>Decision tree, next two contacts</summary>
-          <p>
-            <small>
-              Browsing only. Nothing here is sent. Built from{" "}
-              <Link to={`/dive/${id}/contacts?v=${s.version}`}>
-                {id} v{s.version}
-              </Link>
-              .
-            </small>
-          </p>
-          <ul className="tree">
-            <Tree node={a.tree} />
-          </ul>
-        </details>
-      </section>
-      {canPreview && (
-        <section className="panel lab">
-          <h3>
-            What if? <small>preview only</small>
-          </h3>
-          <form onSubmit={(e) => e.preventDefault()}>
-            <label>
-              Change one contact
-              <select
-                value={p.set}
-                onChange={(e) => d(tuned({ set: e.target.value }))}
-              >
-                <option value="">None</option>
-                {ahead.map((w) => (
-                  <option key={w.id}>{w.id}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              to this chance, %{" "}
-              <input
-                type="number"
-                min="0"
-                max="100"
-                value={p.chance}
-                aria-invalid={!valid}
-                onChange={(e) => d(tuned({ chance: e.target.value }))}
+      <h3>Recommended: {a.recommended}</h3>
+      <ul className="plain bars">
+        {a.choices.map((c, i) => (
+          <li key={c.packet} className={i ? "" : "on"}>
+            <b>{c.packet}</b>
+            <span className="meter" aria-hidden="true">
+              <i
+                style={{
+                  width: pct(top > low ? (c.expected - low) / (top - low) : 1),
+                }}
               />
-            </label>
-            <div className="choices">
-              <button type="button" onClick={() => d(tuned({ chance: "0" }))}>
-                Outage
-              </button>
-              <button type="button" onClick={() => d(tuned({ chance: "100" }))}>
-                Perfect link
-              </button>
-            </div>
-            <label>
-              Remove a contact
-              <select
-                value={p.remove}
-                onChange={(e) => d(tuned({ remove: e.target.value }))}
-              >
-                <option value="">None</option>
-                {ahead.map((w) => (
-                  <option key={w.id}>{w.id}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Trace bonus{" "}
-              <input
-                type="number"
-                min="0"
-                placeholder={String(
-                  m.sets.find((x) => x.id === "Trace")?.bonus ?? "",
-                )}
-                value={p.bonus}
-                onChange={(e) => d(tuned({ bonus: e.target.value }))}
-              />
-            </label>
-            <label className="check">
-              <input
-                type="checkbox"
-                checked={p.forecast}
-                onChange={(e) => d(tuned({ forecast: e.target.checked }))}
-              />{" "}
-              Use the constant forecast
-            </label>
-            <button type="button" onClick={() => d(reset())}>
-              Clear preview
-            </button>
-          </form>
-          {v && (
-            <div className="flag" role="status" data-testid="preview">
-              ◇ Preview of v{s.version}:{" "}
-              {v.changed ? (
-                <b>
-                  {a.recommended} becomes {v.recommended}
-                </b>
-              ) : (
-                <b>still {v.recommended}</b>
-              )}
-              . Expected {pts(v.expected)} ({v.shift >= 0 ? "+" : ""}
-              {pts(v.shift)}).
-              {v.consequence !== null &&
-                ` Keeping ${a.recommended} would cost ${pts(v.consequence)} points.`}
-              {v.trace !== null &&
-                ` Trace completion ${pct(a.trace)} → ${pct(v.trace)}.`}
-              <p>
-                {v.first
-                  ? `First different decision: ${v.first.window} with ${v.first.energy} energy, ${v.first.official} becomes ${v.first.preview}.`
-                  : `The policy agrees in every state it can reach. Margin now: ${a.margin === null ? "–" : pts(a.margin)}.`}
-              </p>
-              <small>
-                States where the choice changes:{" "}
-                {v.reach
-                  .map(
-                    (r) =>
-                      `${r.window} ${r.changed === null ? "removed" : r.changed + "/" + r.states}`,
-                  )
-                  .join(" · ")}
-              </small>
-            </div>
-          )}
-        </section>
-      )}
+            </span>
+            <span>{pts(c.expected)}</span>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
-export function Contacts() {
-  const { s, m, id } = useContext(Dive);
+function Compare({ a, s, id }) {
+  if (!a?.recommended) return null;
   return (
-    <div className="row g-4">
-      <div className="col-lg-7 order-2 order-lg-1">
-        <h2>{m.name}</h2>
-        <Network s={s} m={m} />
-        <details className="panel" open>
-          <summary>Text view of the network</summary>
-          <p>
-            {s.window
-              ? `Open: ${s.window.id}, ${s.window.sender} to ${s.window.receiver}, cost ${s.window.cost}. ${s.phase === "Open" && !s.available.length ? "Nothing affordable can be sent, so wait." : ""}`
-              : "No contact is open."}{" "}
-            Energy left: {s.energy}. {m.windows.length - s.step} contacts
-            remain.
-          </p>
-          <ul className="plain">
-            {Object.keys(m.nodes).map((n) => (
-              <li key={n}>
-                <b>{n}</b>: {s.copies[n].join(", ") || "nothing"}
-              </li>
-            ))}
-          </ul>
-        </details>
-        <h3>Contact windows</h3>
-        <div
-          className="scroll"
-          tabIndex="0"
-          role="region"
-          aria-label="Contact windows"
-        >
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Link</th>
-                <th>Cost</th>
-                <th>Noise</th>
-                <th>Turb.</th>
-                <th>Range</th>
-                <th>Forecast</th>
-                <th>Result</th>
+    <section className="panel">
+      <h3>Compare actions</h3>
+      <div className="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Action</th>
+              <th>Chance</th>
+              <th>Cost</th>
+              <th>Expected</th>
+              <th>If received</th>
+              <th>If lost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {a.choices.map((c, i) => (
+              <tr key={c.packet} className={i ? "" : "now"}>
+                <td>
+                  {i ? "" : "★ "}
+                  {c.packet}
+                </td>
+                <td>{c.probability === null ? "–" : pct(c.probability)}</td>
+                <td>{c.cost}</td>
+                <td>
+                  <b>{pts(c.expected)}</b>
+                </td>
+                <td>
+                  {pts(c.success)}
+                  <small>{act(c.follow.received)}</small>
+                </td>
+                <td>
+                  {c.follow.lost ? (
+                    <>
+                      {pts(c.failure)}
+                      <small>{act(c.follow.lost)}</small>
+                    </>
+                  ) : (
+                    "same path"
+                  )}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {m.windows.map((w, i) => {
-                const r = s.receipts[i];
-                return (
-                  <tr
-                    key={w.id}
-                    className={i === s.step ? "now" : ""}
-                    aria-current={i === s.step ? "step" : undefined}
-                  >
-                    <td>
-                      {i === s.step ? "▶ " : ""}
-                      {w.id}
-                    </td>
-                    <td>
-                      {w.sender} → {w.receiver}
-                    </td>
-                    <td>{w.cost}</td>
-                    <td>{w.noise}</td>
-                    <td>{w.turbulence}</td>
-                    <td>{w.range * 100} m</td>
-                    <td>{pct(w.p)}</td>
-                    <td>
-                      {r ? (
-                        <>
-                          {r.packet} {RESULT[r.result]}{" "}
-                          <Link to={`/dive/${id}/journal?v=${r.version}`}>
-                            v{r.version}
-                          </Link>
-                        </>
-                      ) : i === s.step && s.pending ? (
-                        `⧖ ${s.pending} pending`
-                      ) : (
-                        "open later".slice(0, i === s.step ? 4 : 0)
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <small>
-          Forecasts by {m.model.version}, revision {m.modelRevision}. Manifest{" "}
-          {m.manifestRevision}.
-        </small>
-      </div>
-      <div className="col-lg-5 order-1 order-lg-2">
-        <Console />
-        <Advice />
-        <Score s={s} />
-        <section className="panel">
-          <h3>Packets</h3>
-          <ul className="plain">
-            {m.packets.map((p) => (
-              <li key={p.id}>
-                {s.copies.Ice.includes(p.id) ? "●" : "○"} <b>{p.id}</b> from{" "}
-                {p.source}, {p.value} points
-                {s.copies.Ice.includes(p.id) && ", at Ice"}
-              </li>
             ))}
-          </ul>
-        </section>
+          </tbody>
+        </table>
       </div>
-    </div>
+      <details>
+        <summary>Decision tree</summary>
+        <ul className="tree">
+          <Tree node={a.tree} />
+        </ul>
+      </details>
+      <details>
+        <summary>Source</summary>
+        <small>
+          <Link to={`/dive/${id}/contacts?v=${s.version}`}>
+            {a.source.dive} v{a.source.version}
+          </Link>{" "}
+          · {a.model.version} ({a.model.revision}) · {a.explored} states ·{" "}
+          {a.ms.toFixed(1)} ms · {a.heapMb.toFixed(0)} MB heap
+        </small>
+      </details>
+    </section>
+  );
+}
+function Outlook({ a }) {
+  if (!a?.recommended) return null;
+  return (
+    <section className="panel outlook">
+      <h3>Outlook</h3>
+      {a.trace !== null && <Dial value={a.trace} name="Trace chance" />}
+      <dl className="pairs">
+        <div>
+          <dt>Best plan</dt>
+          <dd>{pts(a.choices[0].expected)}</dd>
+        </div>
+        <div>
+          <dt>Baseline ({a.baseline.action})</dt>
+          <dd>{pts(a.baseline.expected)}</dd>
+        </div>
+        <div>
+          <dt>Gain</dt>
+          <dd>+{pts(a.advantage)}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+function WhatIf({ a, v, canPreview, ahead, valid, p, d, s, m }) {
+  if (!canPreview || !a?.recommended) return null;
+  return (
+    <section className="panel lab">
+      <h3>What if?</h3>
+      <form onSubmit={(e) => e.preventDefault()}>
+        <label>
+          Change a contact
+          <select
+            value={p.set}
+            onChange={(e) => d(tuned({ set: e.target.value }))}
+          >
+            <option value="">None</option>
+            {ahead.map((w) => (
+              <option key={w.id}>{w.id}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          to this chance, %{" "}
+          <input
+            type="number"
+            min="0"
+            max="100"
+            value={p.chance}
+            aria-invalid={!valid}
+            onChange={(e) => d(tuned({ chance: e.target.value }))}
+          />
+        </label>
+        <div className="choices wide">
+          <button type="button" onClick={() => d(tuned({ chance: "0" }))}>
+            Outage
+          </button>
+          <button type="button" onClick={() => d(tuned({ chance: "100" }))}>
+            Perfect link
+          </button>
+        </div>
+        <label>
+          Remove a contact
+          <select
+            value={p.remove}
+            onChange={(e) => d(tuned({ remove: e.target.value }))}
+          >
+            <option value="">None</option>
+            {ahead.map((w) => (
+              <option key={w.id}>{w.id}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Trace bonus{" "}
+          <input
+            type="number"
+            min="0"
+            placeholder={String(
+              m.sets.find((x) => x.id === "Trace")?.bonus ?? "",
+            )}
+            value={p.bonus}
+            onChange={(e) => d(tuned({ bonus: e.target.value }))}
+          />
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={p.forecast}
+            onChange={(e) => d(tuned({ forecast: e.target.checked }))}
+          />{" "}
+          Constant forecast
+        </label>
+        <button type="button" onClick={() => d(reset())}>
+          Clear preview
+        </button>
+      </form>
+      {v && (
+        <div className="flag" role="status" data-testid="preview">
+          ◇ Preview of v{s.version}:{" "}
+          {v.changed ? (
+            <b>
+              {a.recommended} becomes {v.recommended}
+            </b>
+          ) : (
+            <b>still {v.recommended}</b>
+          )}
+          . Expected {pts(v.expected)} ({v.shift >= 0 ? "+" : ""}
+          {pts(v.shift)}).
+          {v.consequence !== null &&
+            ` Keeping ${a.recommended} would cost ${pts(v.consequence)} points.`}
+          {v.trace !== null &&
+            ` Trace completion ${pct(a.trace)} → ${pct(v.trace)}.`}
+          <p>
+            {v.first
+              ? `First different decision: ${v.first.window} with ${v.first.energy} energy, ${v.first.official} becomes ${v.first.preview}.`
+              : `The policy agrees in every state it can reach. Margin now: ${a.margin === null ? "–" : pts(a.margin)}.`}
+          </p>
+          <small>
+            States where the choice changes:{" "}
+            {v.reach
+              .map(
+                (r) =>
+                  `${r.window} ${r.changed === null ? "removed" : r.changed + "/" + r.states}`,
+              )
+              .join(" · ")}
+          </small>
+        </div>
+      )}
+    </section>
+  );
+}
+function Gauge({ s, m }) {
+  return (
+    <section className="glass gauge" aria-label="Energy and score">
+      <div className="duo">
+        <div>
+          <h3>Energy</h3>
+          <p className="big">{s.energy}</p>
+        </div>
+        <div>
+          <h3>Score</h3>
+          <p className="big">{s.score.total}</p>
+        </div>
+      </div>
+      <div className="ticks" aria-hidden="true">
+        {Array.from({ length: m.energy }, (_, i) => (
+          <i key={i} className={i < s.energy ? "" : "off"} />
+        ))}
+      </div>
+      <ul className="plain sets">
+        {s.score.bonuses.map((b) => {
+          const all = m.sets.find((x) => x.id === b.id)?.requires || [];
+          return (
+            <li key={b.id}>
+              {b.id}
+              <span className="pips">
+                {all.map((k) => (
+                  <i
+                    key={k}
+                    className={b.missing.includes(k) ? "" : "in"}
+                    title={k}
+                  />
+                ))}
+                <span className="visually-hidden">
+                  {b.missing.length
+                    ? `needs ${b.missing.join(", ")}`
+                    : "complete"}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+function Sequence({ s, m, id }) {
+  return (
+    <ol className="glass seq" aria-label="Contact sequence" tabIndex="0">
+      {m.windows.map((w, i) => {
+        const r = s.receipts[i],
+          on = i === s.step;
+        return (
+          <li
+            key={w.id}
+            className={on ? "on" : r ? "done" : ""}
+            aria-current={on ? "step" : undefined}
+          >
+            <span>
+              {w.sender} → {w.receiver}
+            </span>
+            {r ? (
+              <strong>
+                <Link to={`/dive/${id}/journal?v=${r.version}`}>
+                  {r.packet || "Wait"}{" "}
+                  {{ received: "✓", lost: "✕", skipped: "–" }[r.result]}
+                  <span className="visually-hidden"> {r.result}</span>
+                </Link>
+              </strong>
+            ) : (
+              <strong>{Math.round(w.p * 100)}%</strong>
+            )}
+            <span className="meter" aria-hidden="true">
+              <i style={{ width: pct(w.p) }} />
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+export function Contacts() {
+  const { s, m, id } = useContext(Dive),
+    advice = useAdvice();
+  return (
+    <>
+      <div className="stage">
+        <Network s={s} m={m} />
+        <h2 className="title">{m.name}</h2>
+        <Gauge s={s} m={m} />
+        <div className="glass deck">
+          <Console />
+          <Choices {...advice} />
+        </div>
+        <Sequence s={s} m={m} id={id} />
+      </div>
+      <div className="bento">
+        <Outlook {...advice} />
+        <Compare {...advice} />
+        <WhatIf {...advice} />
+      </div>
+      <div className="grid even">
+        <details className="panel">
+          <summary>All contact details</summary>
+          <div
+            className="scroll"
+            tabIndex="0"
+            role="region"
+            aria-label="Contact windows"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Link</th>
+                  <th>Cost</th>
+                  <th>Noise</th>
+                  <th>Turb.</th>
+                  <th>Range</th>
+                  <th>Forecast</th>
+                  <th>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {m.windows.map((w, i) => {
+                  const r = s.receipts[i];
+                  return (
+                    <tr
+                      key={w.id}
+                      className={i === s.step ? "now" : ""}
+                      aria-current={i === s.step ? "step" : undefined}
+                    >
+                      <td>
+                        {i === s.step ? "▶ " : ""}
+                        {w.id}
+                      </td>
+                      <td>
+                        {w.sender} → {w.receiver}
+                      </td>
+                      <td>{w.cost}</td>
+                      <td>{w.noise}</td>
+                      <td>{w.turbulence}</td>
+                      <td>{w.range * 100} m</td>
+                      <td>{pct(w.p)}</td>
+                      <td>
+                        {r ? (
+                          <>
+                            {r.packet} {RESULT[r.result]}{" "}
+                            <Link to={`/dive/${id}/journal?v=${r.version}`}>
+                              v{r.version}
+                            </Link>
+                          </>
+                        ) : i === s.step && s.pending ? (
+                          `⧖ ${s.pending} pending`
+                        ) : (
+                          i === s.step && s.phase === "Open" && "open"
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <small>
+            {m.model.version} {m.modelRevision} · manifest {m.manifestRevision}
+          </small>
+        </details>
+        <details className="panel">
+          <summary>Packets and network as text</summary>
+          <div className="grid">
+            <ul className="plain">
+              {m.packets.map((p) => (
+                <li key={p.id}>
+                  {s.copies.Ice.includes(p.id) ? "●" : "○"} <b>{p.id}</b>{" "}
+                  {p.source}, {p.value} points
+                </li>
+              ))}
+            </ul>
+            <ul className="plain">
+              {Object.keys(m.nodes).map((n) => (
+                <li key={n}>
+                  <b>{n}</b>: {s.copies[n].join(", ") || "nothing"}
+                </li>
+              ))}
+              <li>
+                {s.window
+                  ? `Open: ${s.window.sender} to ${s.window.receiver}`
+                  : "No contact is open"}
+              </li>
+            </ul>
+          </div>
+        </details>
+      </div>
+    </>
   );
 }
 const FINDING = {
@@ -664,7 +774,7 @@ export function Signal() {
   if (!a) return <p>{r.error || "Analysing…"}</p>;
   return (
     <>
-      <h2>Signal room</h2>
+      <h2 className="visually-hidden">Signal room</h2>
       <div className="tools">
         <label>
           Evidence
@@ -700,7 +810,7 @@ export function Signal() {
         <div className="col-lg-7">
           <Pulses a={a} raw={raw} fit={a.fits[pick]} />
           {a.readings.length > 0 && (
-            <details className="panel" open>
+            <details className="panel">
               <summary>Readings in milliseconds</summary>
               <div className="scroll">
                 <table>
@@ -730,8 +840,10 @@ export function Signal() {
               </div>
             </details>
           )}
-          <h3>Why the reply seemed to come first</h3>
-          <Reversal a={a} m={m} />
+          <details className="panel">
+            <summary>Why the reply seemed to come first</summary>
+            <Reversal a={a} m={m} />
+          </details>
           <Trail a={a} s={s} id={id} pick={pick} />
         </div>
         <div className="col-lg-5">
@@ -865,7 +977,7 @@ export function Journal() {
   ];
   return (
     <>
-      <h2>Black box</h2>
+      <h2 className="visually-hidden">Black box</h2>
       <div className="row g-4">
         <div className="col-lg-5">
           <ol className="journal" start="0">
@@ -971,7 +1083,7 @@ export function Journal() {
 }
 function CurrentMap() {
   const { s, m } = useContext(Dive);
-  return <Network s={s} m={m} />;
+  return <Network s={s} m={m} still />;
 }
 export function Report() {
   const { s, m, id, past } = useContext(Dive),
@@ -1086,7 +1198,7 @@ export function ModelRoom() {
     </ul>
   );
   return (
-    <>
+    <div className="sheet">
       <h2>Link forecast evidence</h2>
       <p>
         Held-out batches {e.split.evaluation}, never used for fitting or
@@ -1123,10 +1235,7 @@ export function ModelRoom() {
         <section className="col-lg-6">
           <h3>Reliability of the selected model</h3>
           <Bands b={e.methods[e.selected].bands} />
-          <small>
-            The filled bar is the success seen; the upright line is the mean
-            forecast.
-          </small>
+          <small>Bar: seen. Line: forecast.</small>
         </section>
         <section className="col-lg-6">
           <h3>Short and long links</h3>
@@ -1159,6 +1268,6 @@ export function ModelRoom() {
           </small>
         </section>
       </div>
-    </>
+    </div>
   );
 }

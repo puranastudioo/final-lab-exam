@@ -13,6 +13,8 @@ import {
 } from "react-router-dom";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import "bootstrap/dist/css/bootstrap.min.css";
+import "@fontsource-variable/instrument-sans";
+import hero from "./assets/hero.webp";
 import "./style.css";
 import {
   api,
@@ -46,33 +48,35 @@ function Login() {
     }
   }
   return (
-    <main className="container auth">
-      <h1>Nereid</h1>
-      <p>Bring the last recording home.</p>
-      <form onSubmit={submit}>
-        <label>
-          Console
-          <select name="name" value={f.name} onChange={change}>
-            <option value="pilot">Pilot</option>
-            <option value="relay">Relay operator</option>
-            <option value="scientist">Scientist</option>
-          </select>
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="current-password"
-            value={f.password}
-            onChange={change}
-          />
-        </label>
-        <button className="go">Sign in</button>
-        <p role="alert">{error || notice}</p>
-      </form>
+    <main className="auth">
+      <img src={hero} alt="" />
+      <div className="glass">
+        <h1>Nereid</h1>
+        <form onSubmit={submit}>
+          <label>
+            Console
+            <select name="name" value={f.name} onChange={change}>
+              <option value="pilot">Pilot</option>
+              <option value="relay">Relay operator</option>
+              <option value="scientist">Scientist</option>
+            </select>
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="current-password"
+              value={f.password}
+              onChange={change}
+            />
+          </label>
+          <button className="go">Sign in</button>
+          <p role="alert">{error || notice}</p>
+        </form>
+      </div>
     </main>
   );
 }
@@ -170,10 +174,23 @@ function Status({ id, accept, refresh }) {
     );
   return null;
 }
+const icon = {
+  contacts:
+    "M6 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M18 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5M8 15.5 16 8.5",
+  signal: "M3 12h3l2-7 4 14 3-10 2 3h4",
+  journal: "M6 4h12v16H6zM9.5 8.5h5M9.5 12h5M9.5 15.5h3",
+  report: "M7 3h7l4 4v14H7zM10 13l2 2 3.5-4",
+  model: "M4 20V4M4 20h16M8.5 16v-4M13 16V8M17.5 16v-6",
+};
+const Icon = ({ k }) => (
+  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d={icon[k]} />
+  </svg>
+);
 const rooms = [
   ["contacts", "Contacts", Contacts],
-  ["signal", "Signal room", Signal],
-  ["journal", "Black box", Journal],
+  ["signal", "Signal", Signal],
+  ["journal", "Journal", Journal],
   ["report", "Statement", Report],
   ["model", "Forecasts", ModelRoom],
 ];
@@ -212,9 +229,22 @@ function Desk() {
     d(left());
   };
   return (
-    <main className="container-xl desk">
+    <main className="desk">
       <header>
-        <b className="brand">Nereid</b>
+        <b className="brand">
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 15c3-3 6-3 9 0s6 3 9 0" />
+          </svg>
+          Nereid
+        </b>
+        <nav aria-label="Rooms">
+          {rooms.map(([k, n]) => (
+            <NavLink key={k} to={`/dive/${id}/${k}${search}`}>
+              <Icon k={k} />
+              {n}
+            </NavLink>
+          ))}
+        </nav>
         <span className="role">
           {
             { pilot: "Pilot", relay: "Relay operator", scientist: "Scientist" }[
@@ -222,16 +252,14 @@ function Desk() {
             ]
           }
         </span>
-        <Opener id={id} scenario={scenario} />
-        <button onClick={exit}>Sign out</button>
+        <details className="menu">
+          <summary>{id}</summary>
+          <div className="glass">
+            <Opener id={id} scenario={scenario} />
+            <button onClick={exit}>Sign out</button>
+          </div>
+        </details>
       </header>
-      <nav aria-label="Rooms">
-        {rooms.map(([k, n]) => (
-          <NavLink key={k} to={`/dive/${id}/${k}${search}`}>
-            {n}
-          </NavLink>
-        ))}
-      </nav>
       {error && (
         <p className="flag warn" role="alert">
           ⌁{" "}

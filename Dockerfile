@@ -11,6 +11,8 @@ WORKDIR /opt/nereid
 ARG RELEASE_ID=local
 ENV NODE_ENV=production HOST=0.0.0.0 RELEASE_ID=$RELEASE_ID
 LABEL org.opencontainers.image.revision=$RELEASE_ID
+# The service runs plain node, so package managers and their dependencies are not shipped.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY --from=build /opt/nereid/node_modules node_modules
 COPY --from=build /opt/nereid/dist dist
 COPY --from=build /opt/nereid/public public

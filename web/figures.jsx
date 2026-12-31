@@ -1,43 +1,69 @@
 import React from "react";
+import hero from "./assets/hero.webp";
+import water from "./assets/water.mp4";
+// Positions on the 1366 x 768 hero picture. Unknown nodes take the free places.
 const place = {
-    Kite: [80, 215],
-    Bell: [270, 150],
-    Moth: [460, 225],
-    Ice: [270, 48],
+    Kite: [438, 543],
+    Bell: [673, 426],
+    Moth: [918, 579],
+    Ice: [683, 249],
   },
-  spare = [
-    [80, 215],
-    [270, 150],
-    [460, 225],
+  spare = [place.Kite, place.Bell, place.Moth],
+  // Leader line for each place: ring on the hull, bend, end of the label rule.
+  lead = [
+    [place.Ice, [690, 215], [738, 186], [930, 186]],
+    [place.Kite, [402, 546], [372, 616], [220, 616]],
+    [place.Bell, [556, 398], [520, 346], [352, 346]],
+    [place.Moth, [1000, 556], [1048, 621], [1200, 621]],
   ];
+// Both ends of a link, stopped just outside each hull.
+function ends(at, from, to) {
+  const [a, b] = [at[from], at[to]],
+    d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d],
+    gap = (n) => {
+      const [rx, ry] = n === "Ice" ? [32, 78] : [178, 46];
+      return 1 / Math.hypot(u[0] / rx, u[1] / ry);
+    };
+  return {
+    x1: a[0] + u[0] * gap(from),
+    y1: a[1] + u[1] * gap(from),
+    x2: b[0] - u[0] * gap(to),
+    y2: b[1] - u[1] * gap(to),
+  };
+}
 export function layout(m) {
   let i = 0;
   return Object.fromEntries(
     Object.keys(m.nodes).map((n) => [n, place[n] || spare[i++ % 3]]),
   );
 }
-export function Network({ s, m }) {
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function Network({ s, m, still }) {
   const at = layout(m),
     w = s.window;
-  let link = null;
-  if (w) {
-    const [a, b] = [at[w.sender], at[w.receiver]],
-      d = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
-    link = [
-      a[0] + u[0] * 16,
-      a[1] + u[1] * 16,
-      b[0] - u[0] * 22,
-      b[1] - u[1] * 22,
-    ];
-  }
+  const link = w && ends(at, w.sender, w.receiver);
   const text = Object.keys(m.nodes)
     .map((n) => `${n} holds ${s.copies[n].join(", ") || "nothing"}`)
     .join(". ");
   return (
-    <figure>
+    <figure className="scene">
+      {still || calm ? (
+        <img src={hero} alt="" />
+      ) : (
+        <video
+          src={water}
+          poster={hero}
+          autoPlay
+          muted
+          loop
+          playsInline
+          aria-hidden="true"
+        />
+      )}
       <svg
-        viewBox="0 0 540 285"
+        viewBox="0 0 1366 768"
+        preserveAspectRatio="xMidYMid slice"
         role="img"
         aria-label={`${w ? `Open link ${w.id} from ${w.sender} to ${w.receiver}` : "No open link"}. ${text}.`}
       >
@@ -45,90 +71,80 @@ export function Network({ s, m }) {
           <marker
             id="tip"
             viewBox="0 0 10 10"
-            refX="6"
+            refX="8"
             refY="5"
-            markerWidth="5"
-            markerHeight="5"
+            markerWidth="7"
+            markerHeight="7"
             orient="auto"
           >
-            <path d="M0 0 10 5 0 10z" fill="#ffc679" />
+            <path d="M1 1 9 5 1 9" className="tip" />
           </marker>
         </defs>
-        <path
-          className="ice"
-          d="M0 0H540V24L462 20 400 34 330 26 212 36 132 24 55 40 0 30Z"
-        />
-        <path
-          className="bed"
-          d="M0 285V262L92 252 200 270 365 262 480 254 540 262V285Z"
-        />
-        {m.windows.map((x) => (
-          <line
-            key={x.id}
-            className="lane"
-            x1={at[x.sender][0]}
-            y1={at[x.sender][1]}
-            x2={at[x.receiver][0]}
-            y2={at[x.receiver][1]}
-          />
-        ))}
+        {[...new Set(m.windows.map((x) => x.sender + ">" + x.receiver))].map(
+          (k) => (
+            <line key={k} className="lane" {...ends(at, ...k.split(">"))} />
+          ),
+        )}
         {link && (
           <line
             className={s.pending ? "beam pending" : "beam"}
             markerEnd="url(#tip)"
-            x1={link[0]}
-            y1={link[1]}
-            x2={link[2]}
-            y2={link[3]}
+            {...link}
           />
         )}
-        {link && (
-          <text
-            className="tag"
-            x={(link[0] + link[2]) / 2 + 10}
-            y={(link[1] + link[3]) / 2 - 8}
-          >
-            {w.id}
-            {s.pending && " · " + s.pending + " in transit"}
-          </text>
-        )}
-        {Object.entries(at).map(([n, [x, y]]) => (
-          <g key={n} transform={`translate(${x} ${y})`}>
-            {n === "Ice" ? (
-              <rect
-                x="-10"
-                y="-10"
-                width="20"
-                height="20"
-                rx="3"
-                className="node"
-              />
-            ) : (
-              <circle r="10" className="node" />
-            )}
-            <text
-              x={n === "Bell" ? -16 : 17}
-              y={n === "Bell" ? -16 : -4}
-              textAnchor={n === "Bell" ? "end" : "start"}
-              className="name"
-            >
-              {n}
-            </text>
-            <text
-              x={n === "Bell" ? -16 : 17}
-              y={n === "Bell" ? 0 : 12}
-              textAnchor={n === "Bell" ? "end" : "start"}
-              className="hold"
-            >
-              {s.copies[n].join(" ") || "empty"}
-            </text>
-          </g>
-        ))}
+        {Object.entries(at).map(([n, spot]) => {
+          const [, ring, bend, end] = lead.find((k) => k[0] === spot),
+            on = w && (w.sender === n || w.receiver === n),
+            top = n === "Ice",
+            held = s.copies[n].join(", "),
+            x = Math.min(bend[0], end[0]) + (end[0] > bend[0] ? 4 : 0);
+          return (
+            <g key={n} className={on ? "call on" : "call"}>
+              <polyline points={[ring, bend, end].join(" ")} />
+              <circle cx={ring[0]} cy={ring[1]} r="11" />
+              <circle cx={ring[0]} cy={ring[1]} r="3.5" className="dot" />
+              <text className="name" x={x} y={bend[1] - 27}>
+                {top ? `${n}, surface station` : n}
+              </text>
+              <text className="load" x={x} y={bend[1] - 9}>
+                {top
+                  ? held
+                    ? `Received ${held}`
+                    : "Nothing received yet"
+                  : `Carrying ${held || "nothing"}`}
+              </text>
+            </g>
+          );
+        })}
       </svg>
-      <figcaption>
-        Square is the surface station. The arrow is the only direction open now.
-      </figcaption>
     </figure>
+  );
+}
+// Share of a whole as 60 ticks around a dial.
+export function Dial({ value, name }) {
+  return (
+    <svg
+      className="dial"
+      viewBox="-80 -80 160 160"
+      role="img"
+      aria-label={`${name}: ${(100 * value).toFixed(1)}%`}
+    >
+      {Array.from({ length: 60 }, (_, i) => (
+        <line
+          key={i}
+          y1="-74"
+          y2="-60"
+          transform={`rotate(${i * 6})`}
+          className={i < Math.round(value * 60) ? "lit" : ""}
+        />
+      ))}
+      <text className="count" y="8" textAnchor="middle">
+        {Math.round(100 * value)}%
+      </text>
+      <text className="hold" y="28" textAnchor="middle">
+        {name}
+      </text>
+    </svg>
   );
 }
 const f1 = (n) => n.toFixed(1);
@@ -184,7 +200,6 @@ export function Pulses({ a, raw, fit }) {
                     />
                     <text y="17" textAnchor="middle" className="hold">
                       {j + 1}
-                      {hit ? "●" : ""}
                     </text>
                   </g>
                 );
@@ -206,8 +221,8 @@ export function Pulses({ a, raw, fit }) {
       </svg>
       <figcaption>
         {raw
-          ? "Local clocks: each recorder has its own zero and rate, so positions across rows cannot be compared."
-          : "Common mission time. Filled peaks (●) are used by the selected fit, dashed lines are its predicted arrivals."}
+          ? "Local clocks. Rows cannot be compared."
+          : "Mission time. Filled peaks are used by the fit."}
       </figcaption>
     </figure>
   );
@@ -282,10 +297,7 @@ export function Paths({ m, fits, pick, choose, extra }) {
           </g>
         )}
       </svg>
-      <figcaption>
-        Metres, both axes. Numbered circles are surviving explanations; a
-        triangle is a proposed receiver, not evidence.
-      </figcaption>
+      <figcaption>Metres. A triangle is proposed, not evidence.</figcaption>
     </figure>
   );
 }

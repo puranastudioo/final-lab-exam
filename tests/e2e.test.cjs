@@ -61,7 +61,11 @@ const at = (p, v) =>
   );
 const click = async (p, name) => {
   await p.getByRole("button", { name, exact: true }).click();
-  await p.getByRole("button", { name: "Commit " + name.toLowerCase() }).click();
+  await p
+    .getByRole("button", {
+      name: "Commit " + name[0].toLowerCase() + name.slice(1),
+    })
+    .click();
 };
 const wide = (p) =>
   p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -219,7 +223,7 @@ test(
     await p.getByRole("button", { name: "Return to live" }).click();
     await p.waitForSelector("text=Live");
     await at(p, 11);
-    await p.getByRole("link", { name: "Signal room" }).click();
+    await p.getByRole("link", { name: "Signal", exact: true }).click();
     await p.getByRole("button", { name: /^Explanation 2/ }).waitFor();
     assert.equal(
       await p.getByRole("button", { name: /^Explanation/ }).count(),

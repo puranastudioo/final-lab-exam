@@ -15,3 +15,16 @@ existing dive replayed from a restored backup:
   "score": 107,
   "verdict": "Delayed",
   "agreement": true,
+
+# v2.1.0, 31 December 2026
+release 2c6b8e5 rehearsal verified
+ACTIVE nereid:2c6b8e5
+# Three browser journeys then passed against this deployment.
+
+# v2.1.1, 31 December 2026
+release 99c3e7b rehearsal verified
+ACTIVE nereid:99c3e7b
+
+# v2.2.0, 31 December 2026
+release 2dbf7a7 rehearsal verified
+ACTIVE nereid:2dbf7a7
