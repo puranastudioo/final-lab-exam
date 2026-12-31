@@ -137,6 +137,236 @@
           }
         ]
       }
+    },
+    {
+      "name": "Send TX",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/dive/{{dive}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"send\",\"packet\":\"TX\",\"version\":1,\"key\":\"postman-send-1\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('energy paid on acceptance',()=>pm.expect(pm.response.json().energy).to.eql(16));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat the same command",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/dive/{{dive}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"send\",\"packet\":\"TX\",\"version\":1,\"key\":\"postman-send-1\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('replayed',()=>pm.expect(pm.response.headers.get('X-Replayed')).to.eql('true'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Same key, other packet is a conflict",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/dive/{{dive}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"send\",\"packet\":\"LOG\",\"version\":1,\"key\":\"postman-send-1\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409',()=>pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pilot cannot resolve",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/api/dive/{{dive}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"action\":\"resolve\",\"outcome\":\"received\",\"version\":2,\"key\":\"postman-r\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403',()=>pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "History at version 1",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/dive/{{dive}}?at=1",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Preview outage",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/dive/{{dive}}/advice?at=1&set=W3:0",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Preview removed contact",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/dive/{{dive}}/advice?at=1&remove=W6",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Frozen manifest",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/dive/{{dive}}/manifest",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Evidence package",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/dive/{{dive}}/export",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Model evidence",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/api/model",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}"
+          }
+        ]
+      }
     }
   ],
   "variable": [

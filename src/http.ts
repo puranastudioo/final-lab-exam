@@ -116,14 +116,12 @@ export class Errors implements ExceptionFilter {
     }
     if (Array.isArray(message)) message = message.join("; ");
     res.locals.error = message;
-    res
-      .status(status)
-      .json({
-        statusCode: status,
-        error: names[status] ?? "Error",
-        message,
-        requestId: res.getHeader("X-Request-Id"),
-      });
+    res.status(status).json({
+      statusCode: status,
+      error: names[status] ?? "Error",
+      message,
+      requestId: res.getHeader("X-Request-Id"),
+    });
   }
 }
 const latency = new Histogram({

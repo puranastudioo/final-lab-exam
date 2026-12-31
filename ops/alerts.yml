@@ -1,0 +1,23 @@
+groups:
+  - name: nereid
+    rules:
+      - alert: RedundancyLost
+        expr: sum(up{job="nereid"}) < 2
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: Fewer than two API replicas are reachable
+          inspect: Service health panel, docker compose ps, docker compose logs east west
+          response: docker compose up -d --no-build east west
+          recovery: up is 1 for both replicas and X-Node shows both names
+      - alert: DegradedExperience
+        expr: >
+          histogram_quantile(0.95, sum by (le) (rate(nereid_http_seconds_bucket{route="/api/dive/:id",method="GET"}[1m]))) > 0.5
+          or sum(rate(nereid_http_seconds_count{status=~"5.."}[1m])) / sum(rate(nereid_http_seconds_count[1m])) > 0.01
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: Live reads slower than 500 ms at p95, or more than 1% server errors, over 1 minute
+          inspect: Latency and failure panels, then log lines with status 5xx and their fault code
+          response: Check db and cache health, then roll back the release if it began with a deployment
+          recovery: Both expressions stay below their thresholds for 1 minute

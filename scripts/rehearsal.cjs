@@ -22,7 +22,7 @@ async function login(name) {
     })
   ).token;
 }
-async function field(actions, id) {
+async function field(actions, id, scenario) {
   const tokens = {
     pilot: await login("pilot"),
     relay: await login("relay"),
@@ -40,6 +40,7 @@ async function field(actions, id) {
           : "pilot";
     s = await request(path, tokens[role], {
       ...cmd,
+      ...(cmd.action === "launch" && scenario ? { scenario } : {}),
       key: crypto.randomUUID(),
       version: s.version,
     });
@@ -51,4 +52,17 @@ async function field(actions, id) {
 }
 module.exports = { request, login, field };
 if (require.main === module)
-  field(require("../data/drift.json"), "dive-" + Date.now());
+  (async () => {
+    // Application-level acceptance: the known answer for the drift log, and the expected release.
+    const id = "dive-" + Date.now(),
+      health = await request("health", "");
+    if (process.env.EXPECT_RELEASE)
+      assert.equal(health.release, process.env.EXPECT_RELEASE);
+    await field(require("../data/drift.json"), id);
+    const s = await request("api/dive/" + id, await login("scientist"));
+    assert.deepEqual(
+      [s.phase, s.version, s.energy, s.score.total, s.science.verdict],
+      ["Published", 20, 0, 107, "Delayed"],
+    );
+    console.log("release", health.release, "rehearsal verified");
+  })();

@@ -1,53 +1,81 @@
 name: Mission
-on: [push, pull_request, workflow_dispatch]
-permissions:
-  contents: read
+on:
+  push: {branches: [main]}
+  pull_request:
+  workflow_dispatch:
+permissions: {contents: read}
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_PASSWORD: ci-only}
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 20
+      redis: {image: "redis:7-alpine", ports: ["6379:6379"]}
+    env:
+      TEST_DATABASE_URL: postgres://postgres:ci-only@127.0.0.1:5432/postgres
+      TEST_REDIS_URL: redis://127.0.0.1:6379
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: {node-version: 22, cache: npm}
       - run: npm ci
       - run: npm run check
-      - run: npm run build && npm test
-      - run: node scripts/setup.cjs && docker build -t nereid:local . && docker compose up --no-build -d --wait
-      - run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/rehearsal.cjs
-      - run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/load.cjs
+      - run: npm run build
+      - run: mkdir -p test-results && npm audit --omit=dev --audit-level=high --json > test-results/audit.json
+      - run: node --test --test-reporter=junit --test-reporter-destination=test-results/unit.xml tests/unit.test.cjs
+      - run: npm run verify && npm run evaluate
+      - run: node --test --test-reporter=junit --test-reporter-destination=test-results/api.xml tests/api.test.cjs
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node --test --test-reporter=junit --test-reporter-destination=test-results/e2e.xml tests/e2e.test.cjs
       - if: always()
-        run: docker compose down
-  publish:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with: {name: test-results, path: test-results}
+  # One image is built, scanned, exercised and pushed. Nothing after this job builds again.
+  image:
     needs: verify
     runs-on: ubuntu-latest
     permissions: {contents: read, packages: write}
-    outputs:
-      image: ${{ steps.image.outputs.ref }}
+    outputs: {ref: "${{ steps.push.outputs.ref }}"}
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: image
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: docker build --build-arg RELEASE_ID=$GITHUB_SHA -t nereid:local .
+      - uses: aquasecurity/trivy-action@0.33.1
+        with: {image-ref: "nereid:local", format: json, output: trivy.json, severity: CRITICAL, ignore-unfixed: true, exit-code: "1"}
+      - run: node scripts/setup.cjs && docker compose up -d --no-build --wait
+      - run: EXPECT_RELEASE=$GITHUB_SHA BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/rehearsal.cjs
+      - run: BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/load.cjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: {name: image-evidence, path: "trivy.json\nevidence/load"}
+      - id: push
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env: {TOKEN: "${{ secrets.GITHUB_TOKEN }}"}
         run: |
           repo="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker build -t "$repo:$GITHUB_SHA" .
-          docker push "$repo:$GITHUB_SHA"
-          echo "ref=$(docker inspect --format='{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
-  deploy:
-    if: vars.ENABLE_RELEASE == 'yes'
-    needs: publish
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag nereid:local "$repo:$GITHUB_SHA" && docker push "$repo:$GITHUB_SHA"
+          echo "ref=$(docker inspect -f '{{index .RepoDigests 0}}' "$repo:$GITHUB_SHA")" >> "$GITHUB_OUTPUT"
+  staging:
+    needs: image
+    if: vars.ENABLE_RELEASE == 'yes' && needs.image.outputs.ref != ''
+    runs-on: [self-hosted, nereid]
+    environment: staging
+    concurrency: nereid-staging
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash ops/release.sh
+        env: {IMAGE: "${{ needs.image.outputs.ref }}", RELEASE_DIR: "${{ vars.STAGING_DIR }}", PROJECT: nereid-staging, EDGE_PORT: "8081", PROM_PORT: "9091", GRAFANA_PORT: "3101"}
+  examination: # protected environment: requires a reviewer
+    needs: [image, staging]
     runs-on: [self-hosted, nereid]
     environment: mission
     concurrency: nereid-release
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: {node-version: 22}
       - run: bash ops/release.sh
-        env:
-          IMAGE: ${{ needs.publish.outputs.image }}
-          RELEASE_DIR: ${{ vars.RELEASE_DIR }}
+        env: {IMAGE: "${{ needs.image.outputs.ref }}", RELEASE_DIR: "${{ vars.RELEASE_DIR }}"}

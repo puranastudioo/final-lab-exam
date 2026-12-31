@@ -142,12 +142,10 @@ export class Ledger {
   // PostgreSQL always supplies the version number. Redis only ever holds immutable (dive, version)
   // views, so no invalidation is needed and a cached entry can never be a stale "live" answer.
   async read(id: string, cut?: number, scenario?: string) {
-    const row = await db
-      .getRepository(Dive)
-      .findOne({
-        select: { id: true, version: true, opened: true },
-        where: { id },
-      });
+    const row = await db.getRepository(Dive).findOne({
+      select: { id: true, version: true, opened: true },
+      where: { id },
+    });
     const version = cut ?? row?.version ?? 0;
     if (version > (row?.version ?? 0))
       throw new BadRequestException(
