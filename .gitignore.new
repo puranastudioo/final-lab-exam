@@ -1,0 +1,11 @@
+node_modules
+dist
+public
+*.sqlite*
+.env
+.env.*
+coverage
+*.log
+exports/
+test-results
+__MACOSX
