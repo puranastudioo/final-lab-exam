@@ -1,0 +1,25 @@
+{
+  "statuses": {
+    "200": 569,
+    "503": 351
+  },
+  "databaseStopped": 0,
+  "firing": 37,
+  "alert": {
+    "labels": {
+      "alertname": "DegradedExperience",
+      "severity": "critical"
+    },
+    "annotations": {
+      "inspect": "Latency and failure panels, then log lines with status 5xx and their fault code",
+      "recovery": "Both expressions stay below their thresholds for 1 minute",
+      "response": "Check db and cache health, then roll back the release if it began with a deployment",
+      "summary": "Live reads slower than 500 ms at p95, or more than 1% server errors, over 1 minute"
+    },
+    "state": "firing",
+    "activeAt": "2026-12-31T10:37:12.410898498Z",
+    "value": "9.067086836785165e-01"
+  },
+  "databaseStarted": 37,
+  "resolved": 97
+}

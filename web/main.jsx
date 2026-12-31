@@ -13,6 +13,8 @@ import {
 } from "react-router-dom";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import "bootstrap/dist/css/bootstrap.min.css";
+import "@fontsource-variable/geist";
+import hero from "./assets/hero.webp";
 import "./style.css";
 import {
   api,
@@ -46,33 +48,35 @@ function Login() {
     }
   }
   return (
-    <main className="container auth">
-      <h1>Nereid</h1>
-      <p>Bring the last recording home.</p>
-      <form onSubmit={submit}>
-        <label>
-          Console
-          <select name="name" value={f.name} onChange={change}>
-            <option value="pilot">Pilot</option>
-            <option value="relay">Relay operator</option>
-            <option value="scientist">Scientist</option>
-          </select>
-        </label>
-        <label>
-          Password
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="current-password"
-            value={f.password}
-            onChange={change}
-          />
-        </label>
-        <button className="go">Sign in</button>
-        <p role="alert">{error || notice}</p>
-      </form>
+    <main className="auth">
+      <img src={hero} alt="" />
+      <div className="glass">
+        <h1>Nereid</h1>
+        <form onSubmit={submit}>
+          <label>
+            Console
+            <select name="name" value={f.name} onChange={change}>
+              <option value="pilot">Pilot</option>
+              <option value="relay">Relay operator</option>
+              <option value="scientist">Scientist</option>
+            </select>
+          </label>
+          <label>
+            Password
+            <input
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="current-password"
+              value={f.password}
+              onChange={change}
+            />
+          </label>
+          <button className="go">Sign in</button>
+          <p role="alert">{error || notice}</p>
+        </form>
+      </div>
     </main>
   );
 }
@@ -172,8 +176,8 @@ function Status({ id, accept, refresh }) {
 }
 const rooms = [
   ["contacts", "Contacts", Contacts],
-  ["signal", "Signal room", Signal],
-  ["journal", "Black box", Journal],
+  ["signal", "Signal", Signal],
+  ["journal", "Journal", Journal],
   ["report", "Statement", Report],
   ["model", "Forecasts", ModelRoom],
 ];
@@ -212,9 +216,16 @@ function Desk() {
     d(left());
   };
   return (
-    <main className="container-xl desk">
+    <main className="desk">
       <header>
         <b className="brand">Nereid</b>
+        <nav aria-label="Rooms">
+          {rooms.map(([k, n]) => (
+            <NavLink key={k} to={`/dive/${id}/${k}${search}`}>
+              {n}
+            </NavLink>
+          ))}
+        </nav>
         <span className="role">
           {
             { pilot: "Pilot", relay: "Relay operator", scientist: "Scientist" }[
@@ -222,16 +233,14 @@ function Desk() {
             ]
           }
         </span>
-        <Opener id={id} scenario={scenario} />
-        <button onClick={exit}>Sign out</button>
+        <details className="menu">
+          <summary>{id}</summary>
+          <div className="glass">
+            <Opener id={id} scenario={scenario} />
+            <button onClick={exit}>Sign out</button>
+          </div>
+        </details>
       </header>
-      <nav aria-label="Rooms">
-        {rooms.map(([k, n]) => (
-          <NavLink key={k} to={`/dive/${id}/${k}${search}`}>
-            {n}
-          </NavLink>
-        ))}
-      </nav>
       {error && (
         <p className="flag warn" role="alert">
           ⌁{" "}

@@ -34,7 +34,11 @@ Claude (Anthropic) was used heavily: it analysed the paper, wrote most of the co
 | First seeded test generator | Only 63 actions over 61 dives, so energy was nearly always too low | Rejected and rewritten; now 123 actions |
 | Test expecting WAIT in a tie | Hand reasoning: LOG and TX tie, and ASCII order decides | Test corrected, code kept |
 | Test expecting that removing R4 lowers Mirror's value | Energy allows only one later send, and R5 is the better one | Test corrected |
+| First redesign, drawn as flat illustration | The student rejected it as cartoonish; a second try with open 3D models was also rejected | Replaced with a photoreal scene in a neutral glass layout, following references the student supplied |
+| Redesigned phone layout | Browser test failed: hidden labels made the page scroll sideways | Fixed |
 | First interface build | Screenshot showed a CSS clash that tests had missed | Fixed |
+
+The scene picture and its looping video were generated with Higgsfield at the student's request. They are decoration: no reading, position or result is taken from them, and the video stops when the system asks for reduced motion.
 
 ## Self-review
 

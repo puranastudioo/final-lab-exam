@@ -1,43 +1,68 @@
 import React from "react";
+import hero from "./assets/hero.webp";
+import water from "./assets/water.mp4";
+// Positions on the 1366 x 768 hero picture. Unknown nodes take the free places.
 const place = {
-    Kite: [80, 215],
-    Bell: [270, 150],
-    Moth: [460, 225],
-    Ice: [270, 48],
+    Kite: [438, 543],
+    Bell: [673, 426],
+    Moth: [918, 579],
+    Ice: [683, 249],
   },
-  spare = [
-    [80, 215],
-    [270, 150],
-    [460, 225],
-  ];
+  spare = [place.Kite, place.Bell, place.Moth],
+  tag = {
+    Ice: [38, -14],
+    Kite: [-70, 66],
+    Bell: [-170, -52],
+    Moth: [-20, -60],
+  };
+// Both ends of a link, stopped just outside each hull.
+function ends(at, from, to) {
+  const [a, b] = [at[from], at[to]],
+    d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d],
+    gap = (n) => {
+      const [rx, ry] = n === "Ice" ? [32, 78] : [178, 46];
+      return 1 / Math.hypot(u[0] / rx, u[1] / ry);
+    };
+  return {
+    x1: a[0] + u[0] * gap(from),
+    y1: a[1] + u[1] * gap(from),
+    x2: b[0] - u[0] * gap(to),
+    y2: b[1] - u[1] * gap(to),
+  };
+}
 export function layout(m) {
   let i = 0;
   return Object.fromEntries(
     Object.keys(m.nodes).map((n) => [n, place[n] || spare[i++ % 3]]),
   );
 }
-export function Network({ s, m }) {
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+export function Network({ s, m, still }) {
   const at = layout(m),
     w = s.window;
-  let link = null;
-  if (w) {
-    const [a, b] = [at[w.sender], at[w.receiver]],
-      d = Math.hypot(b[0] - a[0], b[1] - a[1]),
-      u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
-    link = [
-      a[0] + u[0] * 16,
-      a[1] + u[1] * 16,
-      b[0] - u[0] * 22,
-      b[1] - u[1] * 22,
-    ];
-  }
+  const link = w && ends(at, w.sender, w.receiver);
   const text = Object.keys(m.nodes)
     .map((n) => `${n} holds ${s.copies[n].join(", ") || "nothing"}`)
     .join(". ");
   return (
-    <figure>
+    <figure className="scene">
+      {still || calm ? (
+        <img src={hero} alt="" />
+      ) : (
+        <video
+          src={water}
+          poster={hero}
+          autoPlay
+          muted
+          loop
+          playsInline
+          aria-hidden="true"
+        />
+      )}
       <svg
-        viewBox="0 0 540 285"
+        viewBox="0 0 1366 768"
+        preserveAspectRatio="xMidYMid slice"
         role="img"
         aria-label={`${w ? `Open link ${w.id} from ${w.sender} to ${w.receiver}` : "No open link"}. ${text}.`}
       >
@@ -45,89 +70,57 @@ export function Network({ s, m }) {
           <marker
             id="tip"
             viewBox="0 0 10 10"
-            refX="6"
+            refX="8"
             refY="5"
-            markerWidth="5"
-            markerHeight="5"
+            markerWidth="7"
+            markerHeight="7"
             orient="auto"
           >
-            <path d="M0 0 10 5 0 10z" fill="#ffc679" />
+            <path d="M1 1 9 5 1 9" className="tip" />
           </marker>
         </defs>
-        <path
-          className="ice"
-          d="M0 0H540V24L462 20 400 34 330 26 212 36 132 24 55 40 0 30Z"
-        />
-        <path
-          className="bed"
-          d="M0 285V262L92 252 200 270 365 262 480 254 540 262V285Z"
-        />
-        {m.windows.map((x) => (
-          <line
-            key={x.id}
-            className="lane"
-            x1={at[x.sender][0]}
-            y1={at[x.sender][1]}
-            x2={at[x.receiver][0]}
-            y2={at[x.receiver][1]}
-          />
-        ))}
+        {[...new Set(m.windows.map((x) => x.sender + ">" + x.receiver))].map(
+          (k) => (
+            <line key={k} className="lane" {...ends(at, ...k.split(">"))} />
+          ),
+        )}
         {link && (
           <line
             className={s.pending ? "beam pending" : "beam"}
             markerEnd="url(#tip)"
-            x1={link[0]}
-            y1={link[1]}
-            x2={link[2]}
-            y2={link[3]}
+            {...link}
           />
         )}
-        {link && (
-          <text
-            className="tag"
-            x={(link[0] + link[2]) / 2 + 10}
-            y={(link[1] + link[3]) / 2 - 8}
-          >
-            {w.id}
-            {s.pending && " · " + s.pending + " in transit"}
-          </text>
-        )}
-        {Object.entries(at).map(([n, [x, y]]) => (
-          <g key={n} transform={`translate(${x} ${y})`}>
-            {n === "Ice" ? (
-              <rect
-                x="-10"
-                y="-10"
-                width="20"
-                height="20"
-                rx="3"
-                className="node"
-              />
-            ) : (
-              <circle r="10" className="node" />
-            )}
-            <text
-              x={n === "Bell" ? -16 : 17}
-              y={n === "Bell" ? -16 : -4}
-              textAnchor={n === "Bell" ? "end" : "start"}
-              className="name"
+        {Object.entries(at).map(([n, [x, y]]) => {
+          const [dx, dy] = tag[n] || [-70, 62],
+            on = w && (w.sender === n || w.receiver === n);
+          let left = 16 + n.length * 9.5;
+          return (
+            <g
+              key={n}
+              className={on ? "tagbox on" : "tagbox"}
+              transform={`translate(${x + dx} ${y + dy})`}
             >
-              {n}
-            </text>
-            <text
-              x={n === "Bell" ? -16 : 17}
-              y={n === "Bell" ? 0 : 12}
-              textAnchor={n === "Bell" ? "end" : "start"}
-              className="hold"
-            >
-              {s.copies[n].join(" ") || "empty"}
-            </text>
-          </g>
-        ))}
+              <text className="name" y="5">
+                {n}
+              </text>
+              {s.copies[n].map((k) => {
+                const wide = 20 + k.length * 9,
+                  at = left;
+                left += wide + 6;
+                return (
+                  <g key={k} transform={`translate(${at - 10} 0)`}>
+                    <rect y="-12" width={wide} height="24" rx="12" />
+                    <text x={wide / 2} y="4.5" textAnchor="middle">
+                      {k}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
       </svg>
-      <figcaption>
-        Square is the surface station. The arrow is the only direction open now.
-      </figcaption>
     </figure>
   );
 }
@@ -184,7 +177,6 @@ export function Pulses({ a, raw, fit }) {
                     />
                     <text y="17" textAnchor="middle" className="hold">
                       {j + 1}
-                      {hit ? "●" : ""}
                     </text>
                   </g>
                 );
@@ -206,8 +198,8 @@ export function Pulses({ a, raw, fit }) {
       </svg>
       <figcaption>
         {raw
-          ? "Local clocks: each recorder has its own zero and rate, so positions across rows cannot be compared."
-          : "Common mission time. Filled peaks (●) are used by the selected fit, dashed lines are its predicted arrivals."}
+          ? "Local clocks. Rows cannot be compared."
+          : "Mission time. Filled peaks are used by the fit."}
       </figcaption>
     </figure>
   );
@@ -282,10 +274,7 @@ export function Paths({ m, fits, pick, choose, extra }) {
           </g>
         )}
       </svg>
-      <figcaption>
-        Metres, both axes. Numbered circles are surviving explanations; a
-        triangle is a proposed receiver, not evidence.
-      </figcaption>
+      <figcaption>Metres. A triangle is proposed, not evidence.</figcaption>
     </figure>
   );
 }
