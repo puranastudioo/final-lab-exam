@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: docker build --build-arg RELEASE_ID=$GITHUB_SHA -t nereid:local .
-      - uses: aquasecurity/trivy-action@0.33.1
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with: {image-ref: "nereid:local", format: json, output: trivy.json, severity: CRITICAL, ignore-unfixed: true, exit-code: "1"}
       - run: node scripts/setup.cjs && docker compose up -d --no-build --wait
       - run: EXPECT_RELEASE=$GITHUB_SHA BASE_URL=http://127.0.0.1:8080 node --env-file=.env scripts/rehearsal.cjs
