@@ -12,7 +12,7 @@ Fields marked TO COMPLETE need the student. They were left open rather than inve
 | N3 | A command spends energy once, on any replica | N1 | Rebuild decision engine | Done |
 | N4 | Three roles can fly, review and publish in the browser | N1-N3 | Client, tests, operations | Done |
 | N5 | The service survives a lost replica and a bad release | N3 | Client, tests, operations | Done |
-| N6 | Story moved through a hosted board, pull request, Actions run and registry digest | N5 | - | TO COMPLETE on GitHub |
+| N6 | Story moved through a hosted board, pull request, Actions run and registry digest | N5 | - | Pull request 1 opened; Actions verify and image jobs passed on 6464c67. Board, independent review and registry digest TO COMPLETE |
 
 Definition of done: acceptance check written, independent expected result agrees, unit, API and browser suites pass, self-review recorded, deployed by `ops/release.sh`, rehearsal verified against the expected release.
 
