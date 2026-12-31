@@ -1,4 +1,5 @@
 $ release a724b67 over the running r1 with existing dives
+$ (final commit 74996d0 was deployed afterwards with the same script; image sha256:b6b78a050e802a7d6d8edf274e3a1429b12e523cb93ef9c8273337db6b5169d4)
 dive-1798712345788 Published 20
 release a724b67 rehearsal verified
 ACTIVE nereid:a724b67

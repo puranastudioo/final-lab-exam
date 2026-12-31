@@ -1,0 +1,82 @@
+npm warn deprecated har-validator@5.1.5: this library is no longer supported
+npm warn deprecated uuid@3.4.0: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+npm warn deprecated uuid@8.3.2: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+npm warn deprecated @faker-js/faker@5.5.3: Please update to a newer version.
+newman
+
+Nereid
+
+→ Sign in
+  POST http://127.0.0.1:8080/login [201 Created, 575B, 109ms]
+
+→ Manifest
+  GET http://127.0.0.1:8080/api/mission [200 OK, 2.92kB, 5ms]
+
+→ Dive
+  GET http://127.0.0.1:8080/api/dive/postman-25951 [200 OK, 1.55kB, 15ms]
+
+→ Launch
+  POST http://127.0.0.1:8080/api/dive/postman-25951 [201 Created, 1.58kB, 25ms]
+
+→ Advice
+  GET http://127.0.0.1:8080/api/dive/postman-25951/advice [200 OK, 6.95kB, 16ms]
+
+→ Journal
+  GET http://127.0.0.1:8080/api/dive/postman-25951/events [200 OK, 864B, 20ms]
+
+→ Signal
+  GET http://127.0.0.1:8080/api/dive/postman-25951/analysis [200 OK, 543B, 14ms]
+
+→ Send TX
+  POST http://127.0.0.1:8080/api/dive/postman-25951 [201 Created, 1.56kB, 28ms]
+  ✓  energy paid on acceptance
+
+→ Repeat the same command
+  POST http://127.0.0.1:8080/api/dive/postman-25951 [201 Created, 1.56kB, 23ms]
+  ✓  replayed
+
+→ Same key, other packet is a conflict
+  POST http://127.0.0.1:8080/api/dive/postman-25951 [409 Conflict, 519B, 6ms]
+  ✓  409
+
+→ Pilot cannot resolve
+  POST http://127.0.0.1:8080/api/dive/postman-25951 [403 Forbidden, 490B, 4ms]
+  ✓  403
+
+→ History at version 1
+  GET http://127.0.0.1:8080/api/dive/postman-25951?at=1 [200 OK, 1.55kB, 5ms]
+
+→ Preview outage
+  GET http://127.0.0.1:8080/api/dive/postman-25951/advice?at=1&set=W3:0 [200 OK, 14.19kB, 14ms]
+
+→ Preview removed contact
+  GET http://127.0.0.1:8080/api/dive/postman-25951/advice?at=1&remove=W6 [200 OK, 14.1kB, 11ms]
+
+→ Frozen manifest
+  GET http://127.0.0.1:8080/api/dive/postman-25951/manifest [200 OK, 2.92kB, 4ms]
+
+→ Evidence package
+  GET http://127.0.0.1:8080/api/dive/postman-25951/export [200 OK, 4.97kB, 12ms]
+
+→ Model evidence
+  GET http://127.0.0.1:8080/api/model [200 OK, 3.6kB, 3ms]
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                17 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                 5 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                 4 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 528ms                                      │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 54.29kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 18ms [min: 3ms, max: 109ms, s.d.: 23ms] │
+└────────────────────────────────────────────────────────────────┘

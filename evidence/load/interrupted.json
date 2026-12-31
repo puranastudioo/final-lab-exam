@@ -9,8 +9,8 @@
   "operations": 1000,
   "clients": 20,
   "thinkMs": 120,
-  "seconds": 6.65,
-  "throughput": 150.3,
+  "seconds": 6.59,
+  "throughput": 151.8,
   "mix": {
     "decision": 228,
     "live": 476,
@@ -19,29 +19,29 @@
     "conflict": 53
   },
   "byInstance": {
-    "east": 844,
-    "west": 156
+    "east": 845,
+    "west": 155
   },
   "latencyMs": {
     "live": {
       "ok": 476,
-      "p50": 4.8,
-      "p95": 10.1
+      "p50": 4.1,
+      "p95": 8.2
     },
     "history": {
       "ok": 146,
-      "p50": 4.7,
-      "p95": 9.5
+      "p50": 4.2,
+      "p95": 7.6
     },
     "advice": {
       "ok": 97,
-      "p50": 6.5,
-      "p95": 11.3
+      "p50": 5.7,
+      "p95": 14.5
     },
     "decision": {
       "ok": 228,
-      "p50": 9.7,
-      "p95": 40.7
+      "p50": 8.8,
+      "p95": 46.5
     }
   },
   "deliberateConflicts": 53,
@@ -58,9 +58,9 @@
   },
   "outage": {
     "replica": "west",
-    "killed": 1874,
-    "startIssued": 4427,
-    "servingAgain": 7913,
-    "redundancyLostMs": 6039
+    "killed": 1857,
+    "startIssued": 4402,
+    "servingAgain": 7630,
+    "redundancyLostMs": 5773
   }
 }
