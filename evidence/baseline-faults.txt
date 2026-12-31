@@ -1,0 +1,16 @@
+The Janus Trench starter advice LOG 91.03 | TX 91.03 | WAIT 85.15 states 1272 16ms
+starter verdict Delayed 1 [[900,600,320,1.97,[[11488,11891,12588],[11762,12166,12861]]]]
+Mirror Basin starter advice LOG 41.02 | TX 41.02 | WAIT 29.12 states 63 2ms
+starter verdict Reflection 2 [[300,900,0,0.33,[[11481,11881,12581],[10915,11316,12015]]],[600,600,480,0.47,[[11612,12011,12711],[11612,12011,12711]]]]
+energy after send accepted (want 16): 17
+energy after LOST (want 16): 17
+replay k1 (want v1 Open step0): 201 v3 Open step1
+key reused with other packet (want 409): 201
+wait carrying packet+outcome (want 400): 201
+history at=1 -> v1 ; then LIVE read -> v1 (want v4)
+at=3 -> v1 (want v3)
+at=999: 200 (want 400)
+/metrics 200
+/metrics/ 200
+/METRICS 200
+no-Bearer raw token: 200

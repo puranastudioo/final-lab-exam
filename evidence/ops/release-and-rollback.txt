@@ -1,0 +1,16 @@
+$ release a724b67 over the running r1 with existing dives
+dive-1798712345788 Published 20
+release a724b67 rehearsal verified
+ACTIVE nereid:a724b67
+[1]+  Done                    ( REDIS_URL=redis://127.0.0.1:6644 bash tests/baseline/run.sh > evidence/baseline-faults.txt 2>&1 )
+$ release broken
+dependency failed to start: container nereid-east-1 is unhealthy
+FAILED nereid:broken
+release a724b67 rehearsal verified
+RESTORED nereid:a724b67
+health: {"ok":true,"node":"west","release":"a724b67","cache":true}
+image sha256:8dd9b22274e1d5e6be3bce5ece823cfe425a27bf770fc95051271bff8dae4563
+existing dive replayed from a restored backup:
+  "score": 107,
+  "verdict": "Delayed",
+  "agreement": true,
