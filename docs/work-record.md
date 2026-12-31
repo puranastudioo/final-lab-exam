@@ -44,5 +44,17 @@ The scene picture and its looping video were generated with Higgsfield at the st
 
 Known limits: role accounts are shared, not personal. The planner runs in the API process. Legacy dives keep states written under the old energy rule, so replaying them reports a divergence. Three moderate advisories remain in the TypeORM dependency chain.
 
-Usability observation from an independent user: TO COMPLETE (person, task, what happened, change made).
-Student's own review and signature: TO COMPLETE.
+Independent usability observation: not done. I was in the exam hall and could not involve another person.
+
+My own review, looking at the app as a user:
+
+| What I saw | What I asked for | Result |
+|---|---|---|
+| First design was dark and crowded with text | Bright, minimal, easy to navigate | Light layout, large numbers, details folded away |
+| Submarines looked cartoonish | A more mature look, using my references | Drawings replaced |
+| 3D models still did not look mature | Realistic images | One realistic underwater scene |
+| I wanted the water to move | A loop that does not feel like a loop | Slow looping video, off for reduced motion |
+| Vehicle labels were confusing and "Ice" was unclear | Clearer wording | Labels say what each vehicle carries; Ice is named as the surface station |
+| Lower panels were plain and white | A theme, better font and visibility | Ocean colours and a new font |
+
+Student's signature: TO COMPLETE.

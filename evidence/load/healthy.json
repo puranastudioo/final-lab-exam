@@ -9,8 +9,8 @@
   "operations": 1000,
   "clients": 20,
   "thinkMs": 120,
-  "seconds": 6.63,
-  "throughput": 150.8,
+  "seconds": 6.73,
+  "throughput": 148.6,
   "mix": {
     "decision": 228,
     "live": 476,
@@ -25,23 +25,23 @@
   "latencyMs": {
     "live": {
       "ok": 476,
-      "p50": 4,
-      "p95": 7.5
+      "p50": 5.4,
+      "p95": 11
     },
     "history": {
       "ok": 146,
-      "p50": 4,
-      "p95": 6.6
+      "p50": 5.6,
+      "p95": 9.2
     },
     "advice": {
       "ok": 97,
-      "p50": 5.9,
-      "p95": 9.2
+      "p50": 7.8,
+      "p95": 18.5
     },
     "decision": {
       "ok": 228,
-      "p50": 9,
-      "p95": 58.5
+      "p50": 12.2,
+      "p95": 59.6
     }
   },
   "deliberateConflicts": 53,
