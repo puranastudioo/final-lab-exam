@@ -13,7 +13,7 @@ import {
 } from "react-router-dom";
 import { Provider, useDispatch, useSelector } from "react-redux";
 import "bootstrap/dist/css/bootstrap.min.css";
-import "@fontsource-variable/geist";
+import "@fontsource-variable/instrument-sans";
 import hero from "./assets/hero.webp";
 import "./style.css";
 import {

@@ -1,25 +1,27 @@
 :root {
-  --ink: #0d1b22;
-  --soft: #48606b;
-  --page: #e4ebee;
-  --card: #fbfdfd;
+  --ink: #0b2430;
+  --deep: linear-gradient(160deg, #12445a, #0a2836);
+  --soft: #34505c;
+  --page: #dfeaee;
+  --card: #f4f9fa;
   --line: #0d1b2218;
   --glass: linear-gradient(150deg, #ffffffd9, #ffffffa8);
   --accent: #c93a0a;
   --good: #0b7a55;
 }
 body {
-  background: var(--page);
+  background: linear-gradient(#dcebf0, #a9c8d3 55%, #7ba5b4);
+  min-height: 100vh;
   color: var(--ink);
   font:
-    15px/1.5 "Geist Variable",
+    16px/1.5 "Instrument Sans Variable",
     system-ui,
     sans-serif;
 }
 h1,
 h2,
 h3 {
-  font-weight: 550;
+  font-weight: 650;
   letter-spacing: -0.02em;
 }
 h1 {
@@ -78,7 +80,7 @@ p {
 }
 .big {
   font-size: 3.4rem;
-  font-weight: 300;
+  font-weight: 500;
   letter-spacing: -0.05em;
   line-height: 1;
   margin-bottom: 0.9rem;
@@ -393,7 +395,7 @@ input[type="checkbox"] {
   background: var(--accent);
 }
 .bars b {
-  font-weight: 550;
+  font-weight: 650;
 }
 .split {
   display: grid;
@@ -408,7 +410,7 @@ input[type="checkbox"] {
 .split b {
   display: block;
   font-size: 1.5rem;
-  font-weight: 350;
+  font-weight: 500;
 }
 .seq {
   position: absolute;
@@ -473,7 +475,7 @@ input[type="checkbox"] {
 }
 .facts dd {
   font-size: 1.7rem;
-  font-weight: 350;
+  font-weight: 500;
   margin: 0;
 }
 .lab form {
@@ -497,7 +499,7 @@ input[type="checkbox"] {
 }
 .verdict {
   font-size: 3rem;
-  font-weight: 350;
+  font-weight: 500;
   letter-spacing: -0.045em;
   line-height: 1.05;
 }
@@ -603,7 +605,7 @@ svg {
 svg text {
   fill: var(--ink);
   font:
-    12px "Geist Variable",
+    12px "Instrument Sans Variable",
     system-ui;
 }
 svg .name {
@@ -613,24 +615,25 @@ svg .name {
 svg .hold {
   fill: var(--soft);
 }
-.tagbox rect {
-  fill: #fffffff0;
+.plate rect {
+  fill: #0b2a38;
+  fill-opacity: 0.82;
 }
-.tagbox text {
-  font-size: 13px;
-  font-weight: 550;
+.plate path {
+  stroke: #8fc3d6;
+  stroke-width: 3;
+  stroke-linecap: round;
 }
-.tagbox .name {
-  font-size: 16px;
-  paint-order: stroke;
-  stroke: #ffffffb8;
-  stroke-width: 4px;
+.plate.on path {
+  stroke: #ff7a45;
 }
-.tagbox.on rect {
-  fill: var(--ink);
-}
-.tagbox.on g text {
+svg .plate .name {
   fill: #fff;
+  font-size: 15px;
+}
+svg .plate .load {
+  fill: #c9e2eb;
+  font-size: 13px;
 }
 .lane {
   stroke: #fff;
@@ -769,6 +772,65 @@ svg .hold {
   width: 100%;
   margin-top: 0.6rem;
 }
+/* Ocean theme: light water above, deep water for anything you can act on */
+.panel,
+.journal,
+.sheet,
+figure:not(.scene) {
+  border: 1px solid #ffffffb0;
+  box-shadow: 0 10px 30px #0b2a381f;
+}
+.panel h3 {
+  font-size: 1.15rem;
+}
+.seq .on,
+nav a.active,
+.journal li:has([aria-current]) {
+  background: var(--deep);
+}
+.now td {
+  background: #cfe3ea;
+}
+.now td:first-child {
+  border-radius: 10px 0 0 10px;
+}
+.now td:last-child {
+  border-radius: 0 10px 10px 0;
+}
+td:first-child,
+th:first-child {
+  padding-left: 0.8rem;
+}
+.lab {
+  background: var(--deep);
+  color: #fff;
+  border-color: #ffffff2e;
+}
+.lab label:not(.check),
+.lab small {
+  color: #c9e2eb;
+}
+.lab input:not([type="checkbox"]),
+.lab select {
+  background: #ffffff1c;
+  border-color: #ffffff70;
+  color: #fff;
+}
+.lab option {
+  color: var(--ink);
+}
+.lab input::placeholder {
+  color: #c9e2eb;
+}
+.lab .flag {
+  color: var(--ink);
+}
+.lab .flag small {
+  color: var(--soft);
+}
+.lab :focus-visible {
+  outline-color: #ff9a70;
+}
 @media (max-width: 1199px) {
   .stage {
     height: auto;
@@ -799,7 +861,7 @@ svg .hold {
   .deck {
     order: -1;
   }
-  .panel,
+  .panel:not(.lab),
   .glass {
     backdrop-filter: none;
     background: var(--card);
@@ -830,11 +892,18 @@ svg .hold {
   nav a {
     padding: 0.6rem 0.85rem;
   }
-  .tagbox .name {
+  .scene svg .plate .name {
     font-size: 26px;
   }
-  .tagbox g {
+  .plate rect,
+  .plate path,
+  .plate .load {
     display: none;
+  }
+  svg .plate .name {
+    paint-order: stroke;
+    stroke: #0b2a38;
+    stroke-width: 6px;
   }
   .lab form {
     grid-template-columns: 1fr;

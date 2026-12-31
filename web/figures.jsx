@@ -10,10 +10,10 @@ const place = {
   },
   spare = [place.Kite, place.Bell, place.Moth],
   tag = {
-    Ice: [38, -14],
-    Kite: [-70, 66],
-    Bell: [-170, -52],
-    Moth: [-20, -60],
+    Ice: [52, -24],
+    Kite: [0, 52],
+    Bell: [-90, -92],
+    Moth: [40, -98],
   };
 // Both ends of a link, stopped just outside each hull.
 function ends(at, from, to) {
@@ -92,31 +92,33 @@ export function Network({ s, m, still }) {
           />
         )}
         {Object.entries(at).map(([n, [x, y]]) => {
-          const [dx, dy] = tag[n] || [-70, 62],
-            on = w && (w.sender === n || w.receiver === n);
-          let left = 16 + n.length * 9.5;
+          const [dx, dy] = tag[n] || [0, 56],
+            on = w && (w.sender === n || w.receiver === n),
+            top = n === "Ice",
+            held = s.copies[n].join(", "),
+            title = top ? `${n} · surface station` : n,
+            line = top
+              ? held
+                ? `Received ${held}`
+                : "Nothing received yet"
+              : held
+                ? `Carrying ${held}`
+                : "Carrying nothing",
+            wide = 30 + Math.max(title.length * 8.4, line.length * 7.2);
           return (
             <g
               key={n}
-              className={on ? "tagbox on" : "tagbox"}
-              transform={`translate(${x + dx} ${y + dy})`}
+              className={on ? "plate on" : "plate"}
+              transform={`translate(${x + dx - (top ? 0 : wide / 2)} ${y + dy})`}
             >
-              <text className="name" y="5">
-                {n}
+              <rect width={wide} height="48" rx="12" />
+              <path d="M12 13v22" />
+              <text className="name" x="22" y="20">
+                {title}
               </text>
-              {s.copies[n].map((k) => {
-                const wide = 20 + k.length * 9,
-                  at = left;
-                left += wide + 6;
-                return (
-                  <g key={k} transform={`translate(${at - 10} 0)`}>
-                    <rect y="-12" width={wide} height="24" rx="12" />
-                    <text x={wide / 2} y="4.5" textAnchor="middle">
-                      {k}
-                    </text>
-                  </g>
-                );
-              })}
+              <text className="load" x="22" y="37">
+                {line}
+              </text>
             </g>
           );
         })}
